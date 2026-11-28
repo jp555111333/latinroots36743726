@@ -690,7 +690,7 @@ function cardHtml(e){
   const also = e.also.length ? esc(e.also.join(", ")) : "";
   if (e.kind === "C") return '<div class="etym"><div class="word root">' + esc(e.root.name) + "</div><div><b>" + esc(e.root.gloss) + "</b></div>" + (also ? "<div>Found in: " + also + "</div>" : "") + "</div>";
   return '<div class="etym"><div class="word">' + esc(e.word.w) + "</div>" +
-    (e.kind === "B" ? "<div><b>" + esc(e.word.def) + "</b></div><div>Latin parts: " + esc(e.word.build) + "</div>" : "") +   // the parts appear only here: they carry the root's meaning
+    (e.kind === "B" ? "<div><b>" + esc(e.word.def) + "</b></div><div>Latin parts: " + esc(e.word.build) + "</div><div>Literally: " + esc(e.word.lit) + "</div>" : "") +   // the parts appear only here: they carry the root's meaning
     '<div>Root: <span class="latin">' + esc(e.root.name) + "</span>" + (e.kind === "B" ? ", " + esc(e.root.gloss) : "") + "</div>" +
     (also ? "<div>Also in: " + also + "</div>" : "") + "</div>";
 }
