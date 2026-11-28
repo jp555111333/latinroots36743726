@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6B1E5A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Latin Roots">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Latin Roots Trainer</title>
+<style>
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/cinzel-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/cinzel-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/source-sans-3-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/source-sans-3-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/source-sans-3-latin-400-italic.woff2") format("woff2")}
+/* Layout idea: one narrow column, like an inscribed tablet; a single card on cool stone, Tyrian purple for the Latin.
+   On a phone the header shrinks to one row and the action buttons are docked at the bottom of the screen. */
+:root{
+  --stone:#ECEEF0; --slab:#FFFFFF; --ink:#1C2330; --muted:#586272; --line:#CBD2D9;
+  --purple:#6B1E5A; --purple-soft:#F3E8F0;
+  --good:#1B6E45; --good-soft:#E3F2EA; --bad:#A8271F; --bad-soft:#F8E6E4;
+  --display:"Cinzel","Trajan Pro",Georgia,serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --stone:#13171D; --slab:#1C222B; --ink:#E7EAEE; --muted:#9BA6B4; --line:#323B48;
+    --purple:#D892C8; --purple-soft:#2E2030;
+    --good:#6FCB9A; --good-soft:#17291F; --bad:#F0908A; --bad-soft:#321B1A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --stone:#13171D; --slab:#1C222B; --ink:#E7EAEE; --muted:#9BA6B4; --line:#323B48;
+  --purple:#D892C8; --purple-soft:#2E2030;
+  --good:#6FCB9A; --good-soft:#17291F; --bad:#F0908A; --bad-soft:#321B1A;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--stone);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:680px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:1.55rem;letter-spacing:.06em;margin:0;text-wrap:balance}
+.tabs{display:flex;gap:6px}
+.tab{font:inherit;font-weight:600;font-size:.95rem;padding:6px 14px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:4px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--stone);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.view{display:flex;flex-direction:column;gap:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.makeup{font-weight:600}
+.stats{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stats b{color:var(--ink)}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--purple);width:0;transition:width .3s}
+@media (prefers-reduced-motion: reduce){.meter i{transition:none}}
+.card{position:relative;background:var(--slab);border:1px solid var(--line);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.step{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-right:5.5rem}
+.prompt{font-size:1.15rem;margin:0}
+.word{font-family:var(--display);font-size:1.9rem;font-weight:500;letter-spacing:.03em;overflow-wrap:anywhere;line-height:1.2}
+.word.root{font-family:var(--body);font-style:italic;font-weight:600;letter-spacing:0;color:var(--purple)}
+.latin{color:var(--purple);font-style:italic}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:4px;background:var(--stone);color:var(--ink);display:flex;gap:12px}
+button.opt{cursor:pointer}
+button.opt:hover{border-color:var(--purple)}
+.opt .k{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.tag{margin-left:auto;align-self:center;font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.right .tag{color:var(--good)}
+.wrong .tag{color:var(--bad)}
+.think{margin:0;color:var(--muted)}
+.think b{color:var(--ink);font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-weight:600;padding:10px 18px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--stone);cursor:pointer;font-variant-numeric:tabular-nums}
+.btn.ghost{background:var(--slab);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.corner{position:absolute;top:16px;right:16px;padding:4px 12px;font-size:.88rem}
+.verdict{font-weight:600;padding:8px 12px;border-radius:4px}
+.verdict.good{background:var(--good-soft);color:var(--good)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.yours{margin:0;color:var(--bad);font-size:.95rem}
+.etym{border-left:3px solid var(--purple);background:var(--purple-soft);padding:14px 16px;border-radius:0 4px 4px 0;display:flex;flex-direction:column;gap:6px}
+.etym .word{font-size:1.4rem}
+.dock{position:sticky;bottom:0;background:var(--stone);padding-bottom:12px;display:flex;gap:8px}
+.dock:empty{display:none}
+.dock .grow{flex:1}
+.note{font-size:.88rem;color:var(--muted);margin:0;max-width:65ch}
+.family{background:var(--slab);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.family h2{font-family:var(--display);font-weight:500;font-size:1.25rem;margin:0;letter-spacing:.03em}
+.family .parts{color:var(--muted);font-size:.95rem;margin:0}
+ul.plain{margin:0;padding-left:1.15em;display:flex;flex-direction:column;gap:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+.family table{min-width:520px}
+th{text-align:left;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+th,td{padding:8px 12px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0}
+td:first-child{font-weight:600}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:9px;vertical-align:middle;white-space:nowrap;border:1px solid var(--bad);color:var(--bad);background:var(--bad-soft)}
+.find{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted)}
+.find input{font:inherit;padding:6px 10px;width:11rem;max-width:100%;border:1px solid var(--line);border-radius:4px;background:var(--stone);color:var(--ink)}
+#families{display:flex;flex-direction:column;gap:16px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setrow select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--stone);color:var(--ink)}
+[hidden]{display:none!important}
+@media (max-width:560px){
+  .wrap{padding:10px 16px 96px;gap:12px}
+  header{flex-wrap:nowrap;align-items:center;padding-bottom:10px}
+  h1{font-size:1.05rem;white-space:nowrap}
+  .wide{display:none}
+  .tab{padding:6px 10px;font-size:.9rem}
+  .view{gap:12px}
+  .card{padding:18px;gap:12px}
+  .btn.corner{top:10px;right:10px}
+  .prompt{font-size:1.05rem}
+  .word{font-size:1.6rem}
+  .etym{padding:12px 14px}
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--line)}
+  .dock .btn{padding:14px 14px;font-size:1rem}
+}
+/* Short phone screens: tighten the spacing so a question and its answer still fit above the buttons. */
+@media (max-width:560px) and (max-height:620px){
+  .wrap{gap:8px;padding-top:6px}
+  header{padding-bottom:6px}
+  .view{gap:8px}
+  .card{padding:14px;gap:8px}
+  .btn.corner{top:7px;right:8px}
+  .word{font-size:1.4rem}
+  .opts{gap:6px}
+  .opt{padding:8px 12px}
+  .verdict{padding:6px 10px}
+  .etym{padding:8px 12px;gap:3px}
+  .etym .word{font-size:1.2rem}
+  .dock{padding-top:8px}
+  .dock .btn{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Latin Roots<span class="wide"> Trainer</span></h1>
+    <button class="tab" id="nav">About</button>
+  </header>
+
+  <section class="view" id="view-test">
+    <div class="bar">
+      <div class="makeup" id="makeup"></div>
+      <div class="stats" aria-live="polite"><b id="st-m">0</b> of <b id="st-n">15</b> done</div>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="card" id="card"></div>
+    <div class="dock" id="dock"></div>
+  </section>
+
+  <section class="view" id="view-about" hidden>
+    <div class="family">
+      <h2>Session size</h2>
+      <div class="setrow"><label for="set-roots">Root families in a session</label><select id="set-roots"></select></div>
+      <div class="setrow"><label for="set-words">Words from each family</label><select id="set-words"></select></div>
+      <p class="parts" id="set-note"></p>
+    </div>
+    <div class="family">
+      <h2>How a session works</h2>
+      <ul class="plain">
+        <li id="how-size"></li>
+        <li id="how-parts"></li>
+        <li>Every question hides its options for 5 seconds so you can think of the answer first. A button shows them at once.</li>
+        <li>After you answer, the answer stays for 5 seconds and the next question arrives by itself. Pause holds it there, and Next skips the wait.</li>
+        <li>Back shows the questions you have already answered, at any time, and one button returns you to where you were.</li>
+        <li>A missed question returns a couple of cards later, within the same part.</li>
+        <li>At the end you can review every question, with no time limit.</li>
+      </ul>
+    </div>
+    <div class="family">
+      <h2>What is saved</h2>
+      <p class="parts">Only the session size you choose above, kept in this browser. The app keeps no record of what you have answered, on this device or anywhere else, and sends nothing.</p>
+      <p class="parts" id="offline-note" hidden></p>
+    </div>
+    <div class="family">
+      <h2>The roots</h2>
+      <div class="bar">
+        <div id="bank"></div>
+        <label class="find" for="find">Find <input id="find" type="search" placeholder="word or root" autocomplete="off"></label>
+      </div>
+      <p class="parts">These words were chosen because they entered English straight from Latin. Words that came through French (such as <i>eloquent</i>, <i>respect</i> or <i>suspend</i>) are left out on purpose. The tables show how each word is built from its Latin parts.</p>
+    </div>
+    <div id="families"></div>
+  </section>
+</div>
+
+<script>
+// Each word: [word, Latin source, how it is built, literal sense, meaning]
+const ROOTS = [
+ {id:"loqui", name:"loqui", parts:"loquor, loqui, locutus sum", stems:"loqu-, locut-", gloss:"to speak", forms:{"locut-":"from locutus, its past participle"}, w:[
+  ["loquacious","loquax","loqu- (speak) + -ax (inclined to)","inclined to speak","talking a great deal; chatty"],
+  ["colloquial","colloquium","col- (together) + loqu- (speak)","of speaking together","belonging to ordinary, informal conversation"],
+  ["soliloquy","soliloquium","solus (alone) + loqu- (speak)","a speaking alone","a speech in which a person voices their thoughts while alone"],
+  ["elocution","elocutio","e- (out) + locut- (spoken)","a speaking out","the art of clear, expressive public speech"],
+  ["circumlocution","circumlocutio","circum- (around) + locut- (spoken)","a speaking around","using many words where few would do, often to dodge the point"],
+  ["grandiloquent","grandiloquus","grandis (great) + loqu- (speak)","speaking grandly","pompous or inflated in style of speech"],
+  ["interlocutor","interloqui","inter- (between) + locut- (spoken) + -or (one who)","one who speaks between","a person taking part in a conversation"],
+  ["obloquy","obloquium","ob- (against) + loqu- (speak)","a speaking against","harsh public criticism, or the disgrace that follows it"],
+  ["ventriloquist","ventriloquus","venter (belly) + loqu- (speak)","a belly-speaker","a performer who makes the voice seem to come from elsewhere"]
+ ]},
+ {id:"specere", name:"specere", parts:"specio, specere, spexi, spectum", stems:"spec-, spic-, spect-", gloss:"to look", forms:{"spic-":"the form its stem spec- takes inside compounds"}, w:[
+  ["spectator","spectator","spect- (looked) + -tor (one who)","one who looks on","a person who watches an event"],
+  ["conspicuous","conspicuus","con- (thoroughly) + spic- (look)","fully in view","easy to notice; standing out"],
+  ["specimen","specimen","spec- (look) + -men (means or result)","something looked at as a mark","a sample taken as an example of its kind"],
+  ["circumspect","circumspectus","circum- (around) + spect- (looked)","having looked around","cautious; weighing the risks before acting"],
+  ["introspection","introspicere","intro- (inward) + spect- (looked)","a looking inward","examination of one's own thoughts and feelings"],
+  ["retrospect","retrospicere","retro- (back) + spect- (looked)","a looking back","a review of past events"],
+  ["perspicacious","perspicax","per- (through) + spic- (look) + -ax (inclined to)","inclined to see through","quick to understand; shrewdly insightful"],
+  ["perspicuous","perspicuus","per- (through) + spic- (look)","able to be seen through","clearly expressed and easy to follow"],
+  ["auspicious","auspicium","avis (bird) + spic- (look)","from watching birds for omens","promising success; favorable"],
+  ["spectrum","spectrum","spec- (look) + -trum (means)","an appearance, an image","a continuous range, as of colors or opinions"]
+ ]},
+ {id:"ducere", name:"ducere", parts:"duco, ducere, duxi, ductum", stems:"duc-, duct-", gloss:"to lead", w:[
+  ["educate","educare","e- (out) + duc- (lead)","to lead out, to rear","to teach and develop the mind","Educare (to rear) is a sister verb of educere (to lead out). Both are built on duc-."],
+  ["produce","producere","pro- (forward) + duc- (lead)","to lead forward","to bring into existence; to bring out for viewing"],
+  ["induce","inducere","in- (into) + duc- (lead)","to lead into","to persuade someone, or to bring something about"],
+  ["deduce","deducere","de- (down from) + duc- (lead)","to lead down from","to reach a conclusion by reasoning from what is known"],
+  ["abduct","abducere","ab- (away) + duct- (led)","to lead away","to carry a person off by force"],
+  ["seduce","seducere","se- (aside) + duc- (lead)","to lead aside","to tempt away from duty or good judgment"],
+  ["conducive","conducere","con- (together) + duc- (lead)","leading together toward","tending to bring a result about"],
+  ["adduce","adducere","ad- (toward) + duc- (lead)","to lead toward","to offer as evidence or as an example"],
+  ["traduce","traducere","trans- (across) + duc- (lead)","to lead across, to parade in disgrace","to slander; to speak maliciously of"]
+ ]},
+ {id:"scribere", name:"scribere", parts:"scribo, scribere, scripsi, scriptum", stems:"scrib-, script-", gloss:"to write", w:[
+  ["inscribe","inscribere","in- (on) + scrib- (write)","to write upon","to write or carve words on a surface"],
+  ["transcribe","transcribere","trans- (across) + scrib- (write)","to write across","to copy out in writing"],
+  ["postscript","post scriptum","post (after) + script- (written)","written after","a note added after a letter is finished"],
+  ["prescribe","praescribere","prae- (before) + scrib- (write)","to write beforehand","to lay down as a rule; to order a treatment"],
+  ["subscribe","subscribere","sub- (under) + scrib- (write)","to write underneath","to sign one's name to; to agree to receive or support"],
+  ["conscript","conscriptus","con- (together) + script- (written)","written together on a list","a person enrolled for compulsory service"],
+  ["circumscribe","circumscribere","circum- (around) + scrib- (write, draw)","to draw a line around","to restrict within limits"],
+  ["proscribe","proscribere","pro- (in public) + scrib- (write)","to post a name in writing","to forbid or condemn"]
+ ]},
+ {id:"gradi", name:"gradi", parts:"gradior, gradi, gressus sum", stems:"grad-, gred-, gress-", gloss:"to step", forms:{"gred-":"the form its stem grad- takes inside compounds","gress-":"from gressus, its past participle"}, w:[
+  ["gradual","gradualis","gradus (a step) + -alis (relating to)","by steps","happening by small degrees"],
+  ["graduate","graduatus","gradus (a step, a degree) + -atus (given)","having taken a degree","to complete a course of study"],
+  ["ingredient","ingrediens","in- (into) + gred- (step)","that which steps in","one of the components of a mixture"],
+  ["congress","congressus","con- (together) + gress- (stepped)","a stepping together","a formal meeting of delegates"],
+  ["aggressor","aggressor","ad- (toward) + gress- (stepped) + -or (one who)","one who steps toward","the one who attacks first"],
+  ["digress","digredi","di- (apart) + gress- (stepped)","to step apart","to wander from the main subject"],
+  ["regress","regredi","re- (back) + gress- (stepped)","to step back","to return to an earlier or worse state"],
+  ["egress","egressus","e- (out) + gress- (stepped)","a stepping out","a way out; the act of leaving"],
+  ["retrograde","retrogradus","retro- (backward) + grad- (step)","stepping backward","moving backward; reverting to a worse condition"]
+ ]},
+ {id:"mittere", name:"mittere", parts:"mitto, mittere, misi, missum", stems:"mit-, miss-", gloss:"to send", forms:{"miss-":"from missum, its past participle"}, w:[
+  ["emit","emittere","e- (out) + mit- (send)","to send out","to give off light, sound, heat or gas"],
+  ["omit","omittere","ob- (away) + mit- (send)","to let go","to leave out"],
+  ["transmit","transmittere","trans- (across) + mit- (send)","to send across","to pass along from one place or person to another"],
+  ["submit","submittere","sub- (under) + mit- (send)","to send under","to yield to authority; to hand in for judgment"],
+  ["commit","committere","com- (together) + mit- (send)","to send together, to entrust","to pledge or entrust; to carry out an act"],
+  ["remit","remittere","re- (back) + mit- (send)","to send back","to send payment; to cancel or ease a debt or penalty"],
+  ["intermittent","intermittere","inter- (between) + mit- (send)","leaving gaps between","stopping and starting at intervals"],
+  ["emissary","emissarius","e- (out) + miss- (sent) + -arius (person)","one sent out","an agent sent on a mission"],
+  ["remiss","remissus","re- (back) + miss- (sent)","sent back, slackened","careless in carrying out a duty"],
+  ["manumit","manumittere","manus (hand) + mit- (send)","to send from one's hand","to release from slavery"]
+ ]},
+ {id:"lux", name:"lux", parts:"lux, lucis (noun); luceo, lucere", stems:"luc-, lumin-", gloss:"light; to shine", w:[
+  ["lucid","lucidus","luc- (light) + -idus (full of)","full of light","clear and easy to understand"],
+  ["illuminate","illuminare","in- (upon) + lumen (light, from the same root)","to throw light upon","to light up; to make clear","Lumen (light) and lux grow from the same stem, luc-."],
+  ["translucent","translucere","trans- (across) + luc- (shine)","shining across","letting light pass through without being fully see-through"],
+  ["elucidate","elucidare","e- (out) + lucidus (bright)","to bring out into the light","to make clear by explaining"],
+  ["pellucid","pellucidus","per- (through) + lucidus (bright)","shining through","transparently clear"],
+  ["lucent","lucens","luc- (shine) + -ent (doing)","shining","glowing with light"],
+  ["lucubration","lucubratio","lucubrare (to work by lamplight, from luc-)","work done by lamplight","laborious study or writing, especially at night"]
+ ]},
+ {id:"dicere", name:"dicere", parts:"dico, dicere, dixi, dictum", stems:"dic-, dict-", gloss:"to say", w:[
+  ["predict","praedicere","prae- (before) + dict- (said)","to say beforehand","to state what will happen"],
+  ["dictate","dictare","dict- (said) + -are (do repeatedly)","to say again and again","to speak words for another to write down; to command"],
+  ["contradict","contradicere","contra- (against) + dict- (said)","to speak against","to assert the opposite of a statement"],
+  ["dictionary","dictionarium","dictio (a saying, a word) + -arium (place for)","a place for words","a reference book listing words and their meanings"],
+  ["addict","addictus","ad- (to) + dict- (said)","assigned by decree, as a debtor to a creditor","a person given over to a habit or substance"],
+  ["abdicate","abdicare","ab- (away) + dicare (to proclaim, kin to dicere)","to proclaim oneself away from","to give up a throne or a responsibility","Dicare (to proclaim) is a sister verb of dicere. Both are built on dic-."],
+  ["dictum","dictum","dict- (said) + -um (thing)","a thing said","a formal pronouncement; a maxim"],
+  ["benediction","benedictio","bene (well) + dict- (said)","a speaking well of","a blessing"],
+  ["valediction","valedicere","vale (farewell) + dict- (said)","a saying of farewell","the act of saying goodbye"]
+ ]},
+ {id:"pendere", name:"pendere", parts:"pendeo, pendere (hang); pendo, pendere, pependi, pensum (weigh)", stems:"pend-, pens-", gloss:"to hang; to weigh", w:[
+  ["pendulum","pendulum","pend- (hang) + -ulum (thing)","a hanging thing","a weight hung so that it swings freely"],
+  ["appendix","appendix","ad- (to) + pend- (hang)","something hung on","extra material attached at the end of a book"],
+  ["expend","expendere","ex- (out) + pend- (weigh)","to weigh out money","to spend or use up"],
+  ["compensate","compensare","com- (together) + pens- (weighed)","to weigh one against another","to make up for a loss; to pay"],
+  ["impending","impendere","in- (over) + pend- (hang)","hanging over","about to happen, often as a threat"],
+  ["stipend","stipendium","stips (a small coin) + pend- (weigh out)","coins weighed out","a fixed regular payment"],
+  ["propensity","propensus","pro- (forward) + pens- (hung)","a hanging forward","a natural tendency or leaning"],
+  ["pendulous","pendulus","pend- (hang) + -ulus (tending to)","tending to hang","hanging down loosely"],
+  ["compendium","compendium","com- (together) + pend- (weigh)","what is weighed together; a saving","a concise but complete summary of a subject"]
+ ]},
+ {id:"currere", name:"currere", parts:"curro, currere, cucurri, cursum", stems:"curr-, curs-", gloss:"to run", w:[
+  ["recur","recurrere","re- (back) + curr- (run)","to run back","to happen again"],
+  ["excursion","excursio","ex- (out) + curs- (run)","a running out","a short trip"],
+  ["curriculum","curriculum","curr- (run) + -iculum (small means)","a running, a racecourse","the subjects that make up a course of study"],
+  ["concur","concurrere","con- (together) + curr- (run)","to run together","to agree; to happen at the same time"],
+  ["cursor","cursor","curs- (run) + -or (one who)","a runner","the movable marker showing position on a screen"],
+  ["precursor","praecursor","prae- (before) + curs- (run) + -or (one who)","one who runs before","a forerunner; something that leads to another"]
+ ]},
+ {id:"tenere", name:"tenere", parts:"teneo, tenere, tenui, tentum", stems:"ten-, tin-, tent-", gloss:"to hold", forms:{"tin-":"the form its stem ten- takes inside compounds"}, w:[
+  ["continuous","continuus","con- (together) + tin- (hold)","holding together","unbroken; without a gap"],
+  ["tenacious","tenax","ten- (hold) + -ax (inclined to)","inclined to hold fast","keeping a firm grip; persistent"],
+  ["tenet","tenet","ten- (hold) + -et (he or she does)","he holds","a principle held to be true"],
+  ["pertinacious","pertinax","per- (thoroughly) + tenax (holding fast)","holding on thoroughly","stubbornly persistent"]
+ ]},
+ {id:"pellere", name:"pellere", parts:"pello, pellere, pepuli, pulsum", stems:"pel-, puls-", gloss:"to drive, push", forms:{"puls-":"from pulsum, its past participle"}, w:[
+  ["expel","expellere","ex- (out) + pel- (drive)","to drive out","to force to leave"],
+  ["propel","propellere","pro- (forward) + pel- (drive)","to drive forward","to push or move onward"],
+  ["impulse","impulsus","in- (on) + puls- (driven)","a driving on","a sudden urge to act"],
+  ["dispel","dispellere","dis- (apart) + pel- (drive)","to drive apart","to scatter; to make a doubt or fear vanish"],
+  ["compulsory","compulsorius","com- (together) + puls- (driven) + -orius (serving to)","serving to drive, to force","required by rule or law"],
+  ["impel","impellere","in- (on) + pel- (drive)","to drive on","to urge or force into action"],
+  ["repulse","repulsus","re- (back) + puls- (driven)","driven back","to beat back an attack; to reject coldly"],
+  ["pulsate","pulsare","puls- (driven, struck) + -are (do repeatedly)","to strike again and again","to throb or beat in a steady rhythm"]
+ ]},
+ {id:"capere", name:"capere", parts:"capio, capere, cepi, captum", stems:"cap-, cip-, capt-, cept-", gloss:"to take, seize", forms:{"cip-":"the form its stem cap- takes inside compounds","cept-":"from -ceptum, the past participle of its compounds"}, w:[
+  ["participate","participare","pars (a part) + cip- (take)","to take a part","to join in"],
+  ["anticipate","anticipare","ante (before) + cip- (take)","to take beforehand","to expect and prepare for"],
+  ["concept","conceptum","con- (together) + cept- (taken)","something taken in, conceived","a general idea"],
+  ["intercept","intercipere","inter- (between) + cept- (taken)","to take between","to stop or seize on the way"],
+  ["captivate","captivare","captivus (taken, a prisoner) + -are (to make)","to take prisoner","to hold someone's attention by charm"],
+  ["susceptible","susceptibilis","sub- (from under) + cept- (taken) + -ibilis (able)","able to be taken up","easily affected or influenced"],
+  ["emancipate","emancipare","e- (out) + manus (hand) + cip- (take)","to release from the hand that holds","to set free from control"],
+  ["capacious","capax","cap- (take) + -ax (inclined to)","able to take in much","roomy"],
+  ["incipient","incipere","in- (on) + cip- (take)","taking in hand","just beginning"],
+  ["percipient","percipere","per- (thoroughly) + cip- (take)","taking in thoroughly","perceptive; quick to notice"]
+ ]},
+ {id:"facere", name:"facere", parts:"facio, facere, feci, factum", stems:"fac-, fic-, fact-, fect-", gloss:"to make, do", forms:{"fic-":"the form its stem fac- takes inside compounds","fect-":"from -fectum, the past participle of its compounds"}, w:[
+  ["infect","inficere","in- (into) + fect- (made, put)","to put into, to stain","to pass a disease or a mood to"],
+  ["proficient","proficere","pro- (forward) + fic- (make)","making headway","skilled"],
+  ["deficient","deficere","de- (away) + fic- (make)","falling short","lacking something necessary"],
+  ["facsimile","fac simile","fac (make!) + simile (a like thing)","make it alike","an exact copy"],
+  ["olfactory","olfactorius","olere (to smell) + fact- (made)","of catching a scent","relating to the sense of smell"],
+  ["efficacious","efficax","ex- (out) + fic- (make) + -ax (inclined to)","inclined to work out","producing the intended effect"],
+  ["officious","officiosus","opus (work) + fic- (do) + -osus (full of)","full of dutiful service","pushing one's help or authority where it is not wanted"],
+  ["factotum","fac totum","fac (do!) + totum (everything)","do everything","an employee who handles all kinds of work"],
+  ["factitious","facticius","fact- (made) + -icius (of the nature of)","made by art","artificially produced; not genuine"]
+ ]},
+ {id:"ferre", name:"ferre", parts:"fero, ferre, tuli, latum", stems:"fer-, lat-", gloss:"to carry, bear", forms:{"lat-":"from latum, its past participle (a form ferre borrows from a different stem)"}, w:[
+  ["infer","inferre","in- (into) + fer- (carry)","to carry in","to conclude from evidence"],
+  ["elated","elatus","e- (out, up) + lat- (carried)","carried up","in very high spirits"],
+  ["coniferous","conifer","conus (cone) + fer- (bear)","cone-bearing","of trees that bear cones, such as pines"],
+  ["collate","collatus","com- (together) + lat- (carried)","carried together","to gather and compare texts or pages in order"],
+  ["odoriferous","odorifer","odor (smell) + fer- (carry)","smell-carrying","giving off a smell"],
+  ["dilatory","dilatorius","dis- (apart) + lat- (carried) + -orius (serving to)","serving to put off","slow to act; causing delay"],
+  ["somniferous","somnifer","somnus (sleep) + fer- (bring)","sleep-bringing","causing sleep"]
+ ]},
+ {id:"ponere", name:"ponere", parts:"pono, ponere, posui, positum", stems:"pon-, posit-", gloss:"to put, place", forms:{"posit-":"from positum, its past participle"}, w:[
+  ["postpone","postponere","post (after) + pon- (put)","to put after","to delay until later"],
+  ["deposit","depositum","de- (down) + posit- (placed)","something put down","to put down or entrust for safekeeping"],
+  ["component","componere","com- (together) + pon- (put)","putting together","a part of a larger whole"],
+  ["opponent","opponere","ob- (against) + pon- (put)","setting against","a person on the other side of a contest or argument"],
+  ["proponent","proponere","pro- (forward) + pon- (put)","putting forward","a person who argues in favor of something"],
+  ["exponent","exponere","ex- (out) + pon- (put)","setting out","a person who explains or champions an idea; in mathematics, a power"],
+  ["posit","positus","posit- (placed)","placed","to put forward as a basis for argument"],
+  ["apposite","appositus","ad- (near) + posit- (placed)","placed near","well suited to the occasion; apt"]
+ ]},
+ {id:"trahere", name:"trahere", parts:"traho, trahere, traxi, tractum", stems:"trah-, tract-", gloss:"to draw, pull", w:[
+  ["attract","attrahere","ad- (toward) + tract- (drawn)","drawn toward","to pull toward; to draw interest"],
+  ["extract","extrahere","ex- (out) + tract- (drawn)","drawn out","to pull or take out"],
+  ["distract","distrahere","dis- (apart) + tract- (drawn)","drawn apart","to pull attention away"],
+  ["subtract","subtrahere","sub- (from under) + tract- (drawn)","drawn from below","to take one amount from another"],
+  ["abstract","abstrahere","abs- (away) + tract- (drawn)","drawn away","existing as an idea, not as a concrete thing"],
+  ["tract","tractus","tract- (drawn)","a drawing out, a stretch","a stretch of land; a system of connected organs"],
+  ["protract","protrahere","pro- (forward) + tract- (drawn)","drawn forward","to lengthen in time"],
+  ["tractable","tractabilis","tract- (drawn, handled) + -abilis (able)","able to be handled","easily managed or controlled"]
+ ]},
+ {id:"rumpere", name:"rumpere", parts:"rumpo, rumpere, rupi, ruptum", stems:"rump-, rupt-", gloss:"to break", forms:{"rupt-":"from ruptum, its past participle"}, w:[
+  ["interrupt","interrumpere","inter- (between) + rupt- (broken)","broken between","to break into a conversation or activity"],
+  ["erupt","erumpere","e- (out) + rupt- (broken)","broken out","to burst out suddenly"],
+  ["disrupt","disrumpere","dis- (apart) + rupt- (broken)","broken apart","to throw into disorder"],
+  ["abrupt","abrumpere","ab- (off) + rupt- (broken)","broken off","sudden and unexpected; curt"]
+ ]},
+ {id:"claudere", name:"claudere", parts:"claudo, claudere, clausi, clausum", stems:"claud-, clud-, claus-, clus-", gloss:"to shut", forms:{"clud-":"the form its stem claud- takes inside compounds"}, w:[
+  ["include","includere","in- (in) + clud- (shut)","to shut in","to contain as a part"],
+  ["exclude","excludere","ex- (out) + clud- (shut)","to shut out","to keep out or leave out"],
+  ["conclude","concludere","com- (together) + clud- (shut)","to shut up together","to bring to an end; to reach a judgment"],
+  ["seclude","secludere","se- (apart) + clud- (shut)","to shut apart","to keep away from others"],
+  ["preclude","praecludere","prae- (before) + clud- (shut)","to shut in front of","to make impossible in advance"],
+  ["occlude","occludere","ob- (against) + clud- (shut)","to shut against","to block a passage or opening"]
+ ]},
+ {id:"tangere", name:"tangere", parts:"tango, tangere, tetigi, tactum", stems:"tang-, tig-, tag-, teg-, tact-", gloss:"to touch", forms:{"tact-":"from tactum, its past participle","tig-":"the form its stem tag- takes inside compounds","teg-":"the form its stem tag- takes inside compounds","tag-":"its bare stem, without the n of the present tense"}, w:[
+  ["contact","contactus","com- (together) + tact- (touched)","a touching together","the state of touching or communicating"],
+  ["intact","intactus","in- (not) + tact- (touched)","untouched","whole; undamaged"],
+  ["integer","integer","in- (not) + teg- (touch)","untouched, whole","a whole number"],
+  ["contaminate","contaminare","com- (together) + tag- (touch)","to bring into contact, to defile","to make impure by contact"],
+  ["tangent","tangens","tang- (touch) + -ent (doing)","touching","a line that touches a curve at one point; a sudden change of subject"],
+  ["contiguous","contiguus","com- (together) + tig- (touch)","touching together","sharing a border; next in sequence"]
+ ]},
+ {id:"stringere", name:"stringere", parts:"stringo, stringere, strinxi, strictum", stems:"string-, strict-", gloss:"to draw tight", w:[
+  ["strict","strictus","strict- (drawn tight)","drawn tight","demanding that rules be followed exactly"],
+  ["restrict","restringere","re- (back) + strict- (drawn tight)","drawn back tight","to keep within limits"],
+  ["constrict","constringere","com- (together) + strict- (drawn tight)","drawn tight together","to squeeze or narrow"],
+  ["stringent","stringens","string- (draw tight) + -ent (doing)","drawing tight","severe and exacting, as a rule or requirement"],
+  ["stricture","strictura","strict- (drawn tight) + -ura (result)","a tightening","a sharp criticism; an abnormal narrowing"]
+ ]},
+ {id:"agere", name:"agere", parts:"ago, agere, egi, actum", stems:"ag-, ig-, act-", gloss:"to drive, do", forms:{"ig-":"the form its stem ag- takes inside compounds","act-":"from actum, its past participle"}, w:[
+  ["agenda","agenda","ag- (do) + -enda (things that must be)","things to be done","a list of matters to deal with"],
+  ["navigate","navigare","navis (ship) + ig- (drive)","to drive a ship","to plan and steer a course"],
+  ["agitate","agitare","ag- (drive) + -itare (do repeatedly)","to drive again and again","to stir up; to disturb"],
+  ["ambiguous","ambiguus","ambi- (both ways) + ig- (drive)","driving both ways","open to more than one meaning"],
+  ["transact","transigere","trans- (through) + act- (driven)","driven through","to carry out business"],
+  ["mitigate","mitigare","mitis (mild) + ig- (make, drive)","to make mild","to make less severe"],
+  ["litigate","litigare","lis, litis (lawsuit) + ig- (drive)","to drive a lawsuit","to contest in a court of law"],
+  ["redact","redigere","re- (back) + act- (driven)","driven back, brought into order","to edit for publication; to black out sensitive text"],
+  ["castigate","castigare","castus (pure) + ig- (make, drive)","to make pure, to correct","to reprimand severely"],
+  ["exigent","exigere","ex- (out) + ig- (drive)","driving out, demanding","pressing; requiring immediate action"]
+ ]},
+ {id:"venire", name:"venire", parts:"venio, venire, veni, ventum", stems:"ven-, vent-", gloss:"to come", w:[
+  ["prevent","praevenire","prae- (before) + vent- (come)","to come before","to stop from happening"],
+  ["invent","invenire","in- (upon) + vent- (come)","to come upon","to create something new"],
+  ["intervene","intervenire","inter- (between) + ven- (come)","to come between","to step in so as to change an outcome"],
+  ["advent","adventus","ad- (to) + vent- (come)","a coming to","the arrival of a notable person or thing"],
+  ["circumvent","circumvenire","circum- (around) + vent- (come)","to come around","to find a way around an obstacle or rule"],
+  ["supervene","supervenire","super- (on top) + ven- (come)","to come on top of","to occur as an unexpected addition or interruption"],
+  ["adventitious","adventicius","ad- (to) + vent- (come) + -icius (of the nature of)","coming from outside","arising by chance instead of by design"]
+ ]},
+ {id:"videre", name:"videre", parts:"video, videre, vidi, visum", stems:"vid-, vis-", gloss:"to see", forms:{"vis-":"from visum, its past participle"}, w:[
+  ["provide","providere","pro- (ahead) + vid- (see)","to see ahead","to supply what is needed"],
+  ["visual","visualis","vis- (seen) + -alis (relating to)","of sight","relating to seeing"],
+  ["supervise","supervidere","super- (over) + vis- (seen)","to oversee","to direct and watch over work"],
+  ["provident","providens","pro- (ahead) + vid- (see) + -ent (doing)","seeing ahead","careful in preparing for the future"],
+  ["invidious","invidiosus","in- (upon) + vid- (see) + -osus (full of)","full of envious looks","likely to arouse resentment; unfairly discriminating"]
+ ]},
+ {id:"plicare", name:"plicare", parts:"plico, plicare, plicavi, plicatum", stems:"plic-, plicat-", gloss:"to fold", w:[
+  ["duplicate","duplicare","duo (two) + plic- (fold)","to fold in two, to double","to make an exact copy"],
+  ["complicate","complicare","com- (together) + plic- (fold)","to fold together","to make more difficult or involved"],
+  ["replicate","replicare","re- (back) + plic- (fold)","to fold back","to repeat or reproduce an experiment or result"],
+  ["implicate","implicare","in- (in) + plic- (fold)","to fold in, to entangle","to show to be involved in wrongdoing"],
+  ["explicate","explicare","ex- (out) + plic- (fold)","to unfold","to analyze and explain in detail"]
+ ]},
+ {id:"fluere", name:"fluere", parts:"fluo, fluere, fluxi, fluxum", stems:"flu-, flux-", gloss:"to flow", w:[
+  ["fluent","fluens","flu- (flow) + -ent (doing)","flowing","able to speak or write smoothly and easily"],
+  ["fluctuate","fluctuare","fluctus (a wave, from flu-) + -are (to do)","to move like waves","to rise and fall irregularly"],
+  ["superfluous","superfluus","super- (over) + flu- (flow)","overflowing","more than is needed"],
+  ["confluence","confluentia","com- (together) + flu- (flow)","a flowing together","the place where rivers or ideas merge"],
+  ["effluent","effluens","ex- (out) + flu- (flow)","flowing out","liquid waste discharged into water"],
+  ["mellifluous","mellifluus","mel, mellis (honey) + flu- (flow)","flowing with honey","sweet and smooth in sound"]
+ ]},
+ {id:"gerere", name:"gerere", parts:"gero, gerere, gessi, gestum", stems:"ger-, gest-", gloss:"to carry, bear", forms:{"gest-":"from gestum, its past participle"}, w:[
+  ["suggest","suggerere","sub- (from below) + gest- (carried)","carried up from below","to put forward for consideration"],
+  ["digest","digerere","dis- (apart) + gest- (carried)","carried apart, sorted","to break down food; to absorb information"],
+  ["exaggerate","exaggerare","ex- (thoroughly) + agger (a heap, from ad- + ger-)","to heap up","to make something seem larger than it is"],
+  ["congest","congerere","com- (together) + gest- (carried)","carried together, heaped up","to clog by overcrowding"],
+  ["ingest","ingerere","in- (into) + gest- (carried)","carried in","to take into the body"],
+  ["gestation","gestatio","gest- (carried) + -atio (act of)","a carrying","the carrying of young in the womb; the slow development of an idea"],
+  ["belligerent","belligerans","bellum (war) + ger- (carry on)","waging war","hostile and eager to fight"]
+ ]},
+ {id:"jacere", name:"jacere", parts:"iacio, iacere, ieci, iactum", stems:"jac-, ject-", gloss:"to throw", forms:{"ject-":"from -iectum, the past participle of its compounds"}, w:[
+  ["inject","inicere","in- (into) + ject- (thrown)","thrown in","to force a fluid into; to introduce"],
+  ["eject","eicere","e- (out) + ject- (thrown)","thrown out","to force out"],
+  ["project","proicere","pro- (forward) + ject- (thrown)","thrown forward","a planned undertaking; to throw or extend forward"],
+  ["object","obicere","ob- (in the way) + ject- (thrown)","a thing thrown in the way","a material thing; also, to voice opposition"],
+  ["trajectory","traicere","trans- (across) + ject- (thrown)","a throwing across","the path of a moving body"],
+  ["interject","intericere","inter- (between) + ject- (thrown)","thrown between","to insert a remark"],
+  ["abject","abicere","ab- (away) + ject- (thrown)","thrown away","utterly wretched or degraded"]
+ ]},
+ {id:"rogare", name:"rogare", parts:"rogo, rogare, rogavi, rogatum", stems:"rog-, rogat-", gloss:"to ask", w:[
+  ["interrogate","interrogare","inter- (between) + rog- (ask)","to ask between","to question closely and formally"],
+  ["surrogate","surrogare","sub- (in place of) + rog- (ask, elect)","chosen in place of another","a substitute"],
+  ["abrogate","abrogare","ab- (away) + rog- (ask, propose a law)","to propose a law away","to repeal or abolish formally"],
+  ["arrogate","arrogare","ad- (to) + rog- (ask)","to ask for oneself","to claim without right"],
+  ["derogate","derogare","de- (down from) + rog- (ask, propose a law)","to take part of a law away","to detract from; to belittle"]
+ ]},
+ {id:"sedere", name:"sedere", parts:"sedeo, sedere, sedi, sessum", stems:"sed-, sid-, sess-", gloss:"to sit", forms:{"sid-":"the form its stem sed- takes inside compounds","sess-":"from sessum, its past participle"}, w:[
+  ["sedate","sedatus","sed- (sit, settle) + -atus (made)","settled","calm and unhurried","Sedare (to settle, to calm) is formed from sedere: to make something sit."],
+  ["subside","subsidere","sub- (down) + sid- (sit, settle)","to settle down","to sink to a lower level; to become less intense","Sidere (to settle) is a sister verb of sedere. Both are built on sed-."],
+  ["obsess","obsidere","ob- (against) + sess- (sat)","to sit down against, to besiege","to fill the mind continually"],
+  ["dissident","dissidere","dis- (apart) + sid- (sit)","sitting apart","a person who opposes official policy"],
+  ["assiduous","assiduus","ad- (beside) + sid- (sit)","sitting beside the work","persistent and careful in effort"]
+ ]},
+ {id:"sentire", name:"sentire", parts:"sentio, sentire, sensi, sensum", stems:"sent-, sens-", gloss:"to feel", w:[
+  ["consensus","consensus","com- (together) + sens- (felt)","a feeling together","general agreement"],
+  ["sensory","sensorius","sens- (felt) + -orius (relating to)","of feeling","relating to the senses"],
+  ["dissent","dissentire","dis- (apart) + sent- (feel)","to feel apart","to hold or voice a different opinion"],
+  ["sentient","sentiens","sent- (feel) + -ent (doing)","feeling","able to perceive or feel"],
+  ["insensate","insensatus","in- (not) + sens- (felt)","without feeling","lacking sensation, sense or sympathy"]
+ ]},
+ {id:"solvere", name:"solvere", parts:"solvo, solvere, solvi, solutum", stems:"solv-, solut-", gloss:"to loosen", w:[
+  ["solve","solvere","solv- (loosen)","to loosen, to untie","to find the answer to"],
+  ["dissolve","dissolvere","dis- (apart) + solv- (loosen)","to loosen apart","to melt into a liquid; to break up"],
+  ["absolve","absolvere","ab- (from) + solv- (loosen)","to loosen from","to declare free of blame or duty"],
+  ["resolute","resolutus","re- (back) + solut- (loosened)","loosened; later, having settled a question","firmly determined"],
+  ["dissolute","dissolutus","dis- (apart) + solut- (loosened)","loosened apart, lax","lacking moral restraint"]
+ ]},
+ {id:"credere", name:"credere", parts:"credo, credere, credidi, creditum", stems:"cred-, credit-", gloss:"to believe, trust", w:[
+  ["credible","credibilis","cred- (believe) + -ibilis (able)","able to be believed","believable"],
+  ["credential","credentialis","credentia (trust) + -alis (relating to)","giving a claim to trust","a document or qualification proving one's standing"],
+  ["credo","credo","cred- (believe) + -o (I)","I believe","a statement of beliefs"],
+  ["incredulous","incredulus","in- (not) + credulus (believing)","not believing","unwilling or unable to believe"],
+  ["credulous","credulus","cred- (believe) + -ulus (tending to)","tending to believe","too ready to believe"]
+ ]},
+ {id:"nasci", name:"nasci", parts:"nascor, nasci, natus sum", stems:"nasc-, nat-", gloss:"to be born", forms:{"nat-":"from natus, its past participle"}, w:[
+  ["innate","innatus","in- (in) + nat- (born)","inborn","present from birth"],
+  ["natal","natalis","nat- (born) + -alis (relating to)","of birth","relating to the place or time of one's birth"],
+  ["nascent","nascens","nasc- (be born) + -ent (doing)","being born","just coming into existence"],
+  ["cognate","cognatus","com- (together) + nat- (born)","born together","related by descent; a word sharing an ancestor with another"],
+  ["renascent","renascens","re- (again) + nasc- (be born)","being born again","becoming active again"]
+ ]},
+ {id:"fundere", name:"fundere", parts:"fundo, fundere, fudi, fusum", stems:"fund-, fus-", gloss:"to pour", forms:{"fus-":"from fusum, its past participle"}, w:[
+  ["infuse","infundere","in- (into) + fus- (poured)","poured in","to fill with a quality; to steep"],
+  ["profuse","profusus","pro- (forth) + fus- (poured)","poured forth","plentiful; given freely"],
+  ["diffuse","diffusus","dis- (apart) + fus- (poured)","poured apart","spread out; to spread widely"],
+  ["transfuse","transfundere","trans- (across) + fus- (poured)","poured across","to transfer blood or fluid into"],
+  ["effusive","effusus","ex- (out) + fus- (poured)","poured out","gushing in expressing feeling"],
+  ["suffuse","suffundere","sub- (from below) + fus- (poured)","poured from below","to spread through or over, as with color or light"]
+ ]},
+ {id:"ludere", name:"ludere", parts:"ludo, ludere, lusi, lusum", stems:"lud-, lus-", gloss:"to play", w:[
+  ["allude","alludere","ad- (to) + lud- (play)","to play toward","to refer to indirectly"],
+  ["elude","eludere","e- (out) + lud- (play)","to play one's way out","to escape by cleverness"],
+  ["delude","deludere","de- (down, to one's harm) + lud- (play)","to play false","to deceive"],
+  ["ludicrous","ludicrus","ludus (play, sport) + -icrus (relating to)","done in sport","absurd; laughable"],
+  ["interlude","interludium","inter- (between) + ludus (a play)","between the plays","an intervening period or short piece"],
+  ["collude","colludere","com- (together) + lud- (play)","to play together","to cooperate secretly in wrongdoing"]
+ ]},
+ {id:"struere", name:"struere", parts:"struo, struere, struxi, structum", stems:"stru-, struct-", gloss:"to build", w:[
+  ["construct","construere","com- (together) + struct- (built)","built together","to build"],
+  ["instruct","instruere","in- (on) + struct- (built)","built up, equipped","to teach or direct"],
+  ["obstruct","obstruere","ob- (against) + struct- (built)","built against","to block"],
+  ["construe","construere","com- (together) + stru- (build)","to piece together","to interpret in a particular way"]
+ ]},
+ {id:"quaerere", name:"quaerere", parts:"quaero, quaerere, quaesivi, quaesitum", stems:"quaer-, quisit-", gloss:"to seek, ask", forms:{"quisit-":"from -quisitum, the past participle of its compounds"}, w:[
+  ["query","quaere","quaer- (ask)","ask!","a question"],
+  ["exquisite","exquisitus","ex- (out) + quisit- (sought)","sought out","of rare beauty or delicacy"],
+  ["requisite","requisitus","re- (again) + quisit- (sought)","sought again, needed","required for a purpose"],
+  ["perquisite","perquisitum","per- (thoroughly) + quisit- (sought)","a thing thoroughly sought, acquired","a benefit that comes with a job"]
+ ]},
+ {id:"vorare", name:"vorare", parts:"voro, vorare, voravi, voratum", stems:"vor-", gloss:"to devour", w:[
+  ["carnivorous","carnivorus","caro, carnis (flesh) + vor- (devour)","flesh-devouring","meat-eating"],
+  ["herbivorous","herbivorus","herba (plant) + vor- (devour)","plant-devouring","plant-eating"],
+  ["omnivorous","omnivorus","omnis (all) + vor- (devour)","all-devouring","eating both plants and animals; taking in everything"],
+  ["voracious","vorax","vor- (devour) + -ax (inclined to)","inclined to devour","having a huge appetite"]
+ ]},
+ {id:"vertere", name:"vertere", parts:"verto, vertere, verti, versum", stems:"vert-, vers-", gloss:"to turn", w:[
+  ["vertigo","vertigo","vert- (turn) + -igo (condition)","a turning about","a sensation of spinning; dizziness"],
+  ["versatile","versatilis","vers- (turned) + -atilis (able)","turning easily","able to do many different things"],
+  ["vortex","vortex","vort- (turn, an older form of vert-)","a whirl","a whirling mass of water or air"],
+  ["inverse","inversus","in- (in, over) + vers- (turned)","turned upside down","opposite in order or effect"],
+  ["vertex","vertex","vert- (turn)","the turning point, the top","the highest point; a corner where lines meet"],
+  ["obverse","obversus","ob- (toward) + vers- (turned)","turned toward","the front face of a coin; the counterpart of a fact"],
+  ["animadvert","animadvertere","animus (mind) + ad- (to) + vert- (turn)","to turn the mind to","to comment critically"],
+  ["tergiversate","tergiversari","tergum (the back) + vers- (turned)","to turn one's back","to dodge the question; to change sides"]
+ ]},
+ {id:"vocare", name:"vocare", parts:"voco, vocare, vocavi, vocatum; vox, vocis (voice)", stems:"voc-", gloss:"to call", w:[
+  ["vocabulary","vocabularium","vocabulum (a name, from voc-) + -arium (place for)","a place for names","the stock of words a person knows"],
+  ["vociferous","vociferari","vox (voice) + fer- (carry)","carrying the voice","loud and insistent"],
+  ["equivocate","aequivocare","aequus (equal) + voc- (call)","to call two things by one name","to speak vaguely in order to mislead"],
+  ["avocation","avocatio","a- (away) + voc- (call)","a calling away","a hobby pursued alongside one's main work"],
+  ["univocal","univocus","unus (one) + voc- (voice)","of one voice","having only one possible meaning"]
+ ]},
+ {id:"cedere", name:"cedere", parts:"cedo, cedere, cessi, cessum", stems:"ced-, cess-", gloss:"to go, yield", forms:{"cess-":"from cessum, its past participle"}, w:[
+  ["recess","recessus","re- (back) + cess- (gone)","a going back","a break in proceedings; a hollow set back in a wall"],
+  ["secede","secedere","se- (apart) + ced- (go)","to go apart","to withdraw formally from a union"],
+  ["intercede","intercedere","inter- (between) + ced- (go)","to go between","to plead on another's behalf"],
+  ["accede","accedere","ad- (to) + ced- (go)","to go to","to agree to a demand; to take up an office"],
+  ["abscess","abscessus","abs- (away) + cess- (gone)","a going away, of fluid from the tissue","a swollen pocket of pus"],
+  ["decedent","decedere","de- (away) + ced- (go)","going away","in law, a person who has died"]
+ ]}
+];
+
+const WORDS = [], BY = {};
+ROOTS.forEach(r => { r.words = r.w.map(a => { const o = {w:a[0], src:a[1], build:a[2], lit:a[3], def:a[4], note:a[5] || "", root:r}; WORDS.push(o); BY[o.w] = o; return o; }); });
+
+const SIZE = {roots:3, words:2};                 // the default session: 6 words, two from each of 3 root families
+const LIMITS = {roots:[2, 6], words:[1, 3]};     // what the About page lets the reader choose
+const SIZE_KEY = "latin-roots-session-size";     // the one thing kept in the browser, and only once the reader changes it
+function loadSize(){
+  try {
+    const d = JSON.parse(localStorage.getItem(SIZE_KEY) || "null");
+    if (d) ["roots", "words"].forEach(k => { const v = +d[k]; if (Number.isInteger(v) && v >= LIMITS[k][0] && v <= LIMITS[k][1]) SIZE[k] = v; });
+  } catch (e) {}
+}
+function saveSize(){ try { localStorage.setItem(SIZE_KEY, JSON.stringify(SIZE)); } catch (e) {} }
+const questionCount = () => SIZE.roots * SIZE.words * 2 + SIZE.roots;
+const THINK_SECONDS = 5;     // how long a question's options stay hidden
+const ADVANCE_SECONDS = 5;   // how long an answer stays up before the next question arrives by itself
+// Three parts, always in this order: A, the root inside each word; C, what each root means; B, what each word means.
+const PART = {A:"Part 1 of 3 · Find the root", C:"Part 2 of 3 · Root meaning", B:"Part 3 of 3 · Word meaning"};
+const PROMPT = {A:"Which Latin root is inside this word?", C:"What does this Latin root mean?", B:"What does this word mean?"};
+const drawn = new Set();   // words used since this page was opened, so "another 10" brings new ones; held in memory only
+let S = null, timer = null;
+
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const terms = gloss => gloss.split(/[,;]\s*/);
+
+// Root families at random, and words from each, as many as the session size asks for.
+function draw(){
+  const fresh = r => r.words.filter(w => !drawn.has(w.w));
+  let roots = shuffle(ROOTS).filter(r => fresh(r).length >= SIZE.words);
+  if (roots.length < SIZE.roots) { drawn.clear(); roots = shuffle(ROOTS); }
+  return roots.slice(0, SIZE.roots).map(r => {
+    const words = shuffle(fresh(r)).slice(0, SIZE.words);
+    words.forEach(w => drawn.add(w.w));
+    return {root:r, words:words};
+  });
+}
+// The session's questions in order. Within parts 1 and 3 the words of one family are spread out, a full round of the other families apart.
+function buildQueue(fams){
+  const spread = () => { const lists = shuffle(fams).map(f => shuffle(f.words)), out = []; for (let k = 0; k < lists[0].length; k++) lists.forEach(ws => out.push(ws[k])); return out; };
+  return spread().map(w => ({kind:"A", root:w.root, word:w, miss:0}))
+    .concat(shuffle(fams).map(f => ({kind:"C", root:f.root, word:null, miss:0})))
+    .concat(spread().map(w => ({kind:"B", root:w.root, word:w, miss:0})));
+}
+// Wrong options: two from this session where possible, so they cannot be ruled out as strangers, and the rest from the whole bank.
+function makeQuestion(item, fams){
+  const sRoots = fams.map(f => f.root), sWords = fams.flatMap(f => f.words);
+  const mix = (inside, outside) => { const a = shuffle(inside).slice(0, 2); return a.concat(shuffle(outside).slice(0, 3 - a.length)); };
+  if (item.kind === "A") {
+    // Options are root names only: what a root means is asked in part 2.
+    const w = item.word, clash = r => r.stems.split(", ").some(s => w.build.indexOf(s) >= 0);   // a root that is also part of this word would be a second right answer
+    const ok = r => r !== item.root && !clash(r);
+    const others = mix(sRoots.filter(ok), ROOTS.filter(r => ok(r) && sRoots.indexOf(r) < 0));
+    return {kind:"A", root:item.root, word:w, opts:shuffle([item.root].concat(others)).map(r => r.name), answer:item.root.name, hidden:true};
+  }
+  if (item.kind === "C") {
+    // Wrong options must not share a sense with the right one or with each other (ferre and gerere both mean "to carry").
+    const overlap = (a, b) => terms(a.gloss).some(t => terms(b.gloss).indexOf(t) >= 0), others = [];
+    const take = (pool, max) => shuffle(pool).forEach(r => { if (others.length < max && r !== item.root && !overlap(r, item.root) && !others.some(o => o === r || overlap(o, r))) others.push(r); });
+    take(sRoots, 2); take(ROOTS.filter(r => sRoots.indexOf(r) < 0), 3); take(ROOTS, 3);
+    return {kind:"C", root:item.root, word:null, opts:shuffle([item.root].concat(others)).map(r => r.gloss), answer:item.root.gloss, hidden:true};
+  }
+  const w = item.word;
+  const others = mix(sWords.filter(x => x.root !== w.root), WORDS.filter(x => x.root !== w.root && sWords.indexOf(x) < 0));
+  return {kind:"B", root:item.root, word:w, opts:shuffle([w].concat(others)).map(x => x.def), answer:w.def, hidden:true};
+}
+// Other words built on the same root, shown with an answer.
+function examples(item, fams){
+  const sWords = fams.flatMap(f => f.words), outside = item.root.words.filter(w => sWords.indexOf(w) < 0);
+  if (item.kind === "A") return outside.slice(0, 3);   // not the family's other session word: its own root question may still be coming
+  if (item.kind === "C") return fams.find(f => f.root === item.root).words.concat(outside.slice(0, 2));
+  return item.root.words.filter(w => w !== item.word && sWords.indexOf(w) >= 0).concat(outside).slice(0, 3);
+}
+
+/* ---------- page ----------
+   S.phase is "ask" (a question is up), "answered" (its answer is up, counting down to the next) or "done" (results).
+   S.view is null, or the number of an earlier question being looked at again; nothing is timed while it is set. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function stopTimer(){ if (timer) { clearInterval(timer); timer = null; } }
+// Count down in the element #count, once a second, then call done.
+function countdown(seconds, done){
+  let left = seconds;
+  timer = setInterval(() => {
+    left--;
+    const c = $("count");
+    if (!c) { stopTimer(); return; }
+    if (left <= 0) { stopTimer(); done(); } else c.textContent = left;
+  }, 1000);
+}
+function focusOn(id){ try { $(id).focus({preventScroll:true}); } catch (e) {} }
+function toTop(){ try { window.scrollTo(0, 0); } catch (e) {} }
+
+const wordCount = () => S.fams.reduce((n, f) => n + f.words.length, 0);
+function newSession(){
+  const fams = draw(), queue = buildQueue(fams);
+  S = {fams:fams, items:queue.slice(), queue:queue, item:null, q:null, right:0, asked:0, history:[], phase:"ask", paused:false, view:null};
+  $("makeup").textContent = wordCount() + " words from " + fams.length + " roots";
+  nextCard();
+}
+// Move on to the next question, or to the results when none is left.
+function nextCard(){
+  S.paused = false; S.view = null;
+  S.item = S.queue[0] || null;
+  if (!S.item) { S.q = null; S.phase = "done"; }
+  else { S.q = makeQuestion(S.item, S.fams); S.phase = "ask"; }
+  render(); toTop();
+}
+function render(){
+  stopTimer();
+  const all = S.items.length, done = all - S.queue.length;
+  $("st-m").textContent = done;
+  $("st-n").textContent = all;
+  $("meter").style.width = (100 * done / all) + "%";
+  if (S.view !== null) renderReview();
+  else if (S.phase === "done") renderDone();
+  else if (S.phase === "answered") renderAnswer();
+  else renderQuestion();
+}
+const displayHtml = e => e.kind === "C" ? '<div class="word root">' + esc(e.root.name) + "</div>" : '<div class="word">' + esc(e.word.w) + "</div>";
+const optionHtml = (kind, o) => kind === "A" ? '<span class="latin">' + esc(o) + "</span>" : "<span>" + esc(o) + "</span>";
+// What is shown with an answer. Each card holds back whatever a later part will ask:
+// after "find the root" it gives the root's name and other words built on it, but neither the root's meaning nor the word's.
+function cardHtml(e){
+  const also = e.also.length ? esc(e.also.join(", ")) : "";
+  if (e.kind === "C") return '<div class="etym"><div class="word root">' + esc(e.root.name) + "</div><div><b>" + esc(e.root.gloss) + "</b></div>" + (also ? "<div>Found in: " + also + "</div>" : "") + "</div>";
+  return '<div class="etym"><div class="word">' + esc(e.word.w) + "</div>" +
+    (e.kind === "B" ? "<div><b>" + esc(e.word.def) + "</b></div><div>Latin parts: " + esc(e.word.build) + "</div>" : "") +   // the parts appear only here: they carry the root's meaning
+    '<div>Root: <span class="latin">' + esc(e.root.name) + "</span>" + (e.kind === "B" ? ", " + esc(e.root.gloss) : "") + "</div>" +
+    (also ? "<div>Also in: " + also + "</div>" : "") + "</div>";
+}
+const backButton = () => S.history.length ? '<button class="btn ghost corner" id="back">‹ Back</button>' : "";   // sits in the card's top corner
+
+// Every question keeps its options hidden while the reader thinks; they appear after 5 seconds or on request.
+function renderQuestion(){
+  const q = S.q;
+  let h = backButton() + '<div class="step">' + PART[q.kind] + '</div><p class="prompt">' + PROMPT[q.kind] + "</p>" + displayHtml(q);
+  if (q.hidden) h += '<p class="think" id="think">Think of the answer first. The options appear in <b id="count">' + THINK_SECONDS + "</b> s.</p>";
+  h += '<div class="opts" id="opts"' + (q.hidden ? " hidden" : "") + ">";
+  q.opts.forEach((o, i) => { h += '<button class="opt" data-i="' + i + '"><span class="k">' + (i + 1) + "</span>" + optionHtml(q.kind, o) + "</button>"; });
+  $("card").innerHTML = h + "</div>";
+  $("dock").innerHTML = q.hidden ? '<button class="btn ghost grow" id="reveal">Show the options now</button>' : "";
+  if (q.hidden) { countdown(THINK_SECONDS, reveal); focusOn("reveal"); }
+}
+function reveal(){
+  if (S.view !== null || S.phase !== "ask" || !S.q || !S.q.hidden) return;
+  S.q.hidden = false;
+  render();
+}
+function grade(chosen){
+  const q = S.q, item = S.item;
+  if (S.view !== null || S.phase !== "ask" || !q || q.hidden) return;
+  const ok = q.opts[chosen] === q.answer;
+  S.asked++;
+  S.queue.shift();
+  if (ok) S.right++;
+  else {   // a miss comes back two cards later, but never leaves its own part
+    item.miss++;
+    S.queue.splice(Math.min(2, S.queue.filter(x => x.kind === item.kind).length), 0, item);
+  }
+  S.history.push({kind:q.kind, root:q.root, word:q.word, opts:q.opts, answer:q.answer, chosen:chosen, ok:ok, also:examples(item, S.fams).map(w => w.w)});
+  S.phase = "answered"; S.paused = false;
+  render(); toTop();
+}
+// The answer replaces the question. Unless paused, the next question arrives by itself.
+function renderAnswer(){
+  const e = S.history[S.history.length - 1], last = S.queue.length === 0;
+  $("card").innerHTML = backButton() + '<div class="step">' + PART[e.kind] + "</div>" +
+    '<div class="verdict ' + (e.ok ? "good" : "bad") + '" role="status">' + (e.ok ? "Correct." : "Not yet. This question returns in a couple of cards.") + "</div>" +
+    (e.ok ? "" : '<p class="yours">You chose: ' + esc(e.opts[e.chosen]) + "</p>") + cardHtml(e);
+  const label = S.paused ? (last ? "See the results" : "Next question") : (last ? "Results in " : "Next in ") + '<b id="count">' + ADVANCE_SECONDS + "</b>";
+  $("dock").innerHTML = (S.paused ? "" : '<button class="btn ghost" id="pause">Pause</button>') + '<button class="btn grow" id="next">' + label + "</button>";
+  if (!S.paused) countdown(ADVANCE_SECONDS, nextCard);
+  focusOn("next");
+}
+function pause(){ if (S.view === null && S.phase === "answered" && !S.paused) { S.paused = true; render(); } }
+// Look at an earlier question again. Opening the review holds the answer on screen, so nothing moves on meanwhile.
+function back(){
+  if (!S.history.length) return;
+  if (S.view !== null) { if (S.view > 0) S.view--; }
+  else {
+    if (S.phase === "answered") S.paused = true;
+    S.view = (S.phase === "answered" && S.history.length > 1) ? S.history.length - 2 : S.history.length - 1;
+  }
+  render(); toTop();
+}
+function forward(){
+  if (S.view === null) return;
+  if (S.view >= S.history.length - 1) S.view = null; else S.view++;
+  render(); toTop();
+}
+function toLive(){ S.view = null; render(); toTop(); }
+function renderReview(){
+  const i = S.view, e = S.history[i];
+  let h = '<div class="step">Question ' + (i + 1) + " of " + S.history.length + "</div>" +
+    '<div class="verdict ' + (e.ok ? "good" : "bad") + '">' + (e.ok ? "You got this right." : "You missed this one.") + "</div>" +
+    '<p class="prompt">' + PROMPT[e.kind] + "</p>" + displayHtml(e) + '<div class="opts">';
+  e.opts.forEach((o, k) => {
+    const right = o === e.answer, mine = k === e.chosen;
+    h += '<div class="opt' + (right ? " right" : mine ? " wrong" : "") + '"><span class="k">' + (k + 1) + "</span>" + optionHtml(e.kind, o) +
+      (right ? '<span class="tag">correct</span>' : mine ? '<span class="tag">your pick</span>' : "") + "</div>";
+  });
+  $("card").innerHTML = h + "</div>" + cardHtml(e);
+  $("dock").innerHTML = '<button class="btn ghost" id="vprev" aria-label="Earlier question"' + (i === 0 ? " disabled" : "") + ">‹</button>" +
+    '<button class="btn grow" id="live">' + (S.phase === "done" ? "Back to results" : "Back to current question") + "</button>" +
+    '<button class="btn ghost" id="vnext" aria-label="Later question">›</button>';
+  focusOn("live");
+}
+function renderDone(){
+  const pill = n => n ? ' <span class="pill">missed ' + n + "</span>" : "";
+  const missed = (kind, key) => S.items.filter(x => x.kind === kind && (kind === "C" ? x.root : x.word) === key).reduce((s, x) => s + x.miss, 0);
+  const rows = S.fams.slice().sort((a, b) => ROOTS.indexOf(a.root) - ROOTS.indexOf(b.root)).map(f => f.words.map((w, i) =>
+    "<tr><td>" + esc(w.w) + pill(missed("A", w) + missed("B", w)) + "</td>" +
+    '<td><span class="latin">' + esc(f.root.name) + "</span>, " + esc(f.root.gloss) + (i === 0 ? pill(missed("C", f.root)) : "") + "</td>" +
+    "<td>" + esc(w.def) + "</td></tr>").join("")).join("");
+  $("card").innerHTML = '<div class="step">Session complete</div><div class="word">Optime!</div>' +
+    '<p class="prompt">You worked through ' + wordCount() + " words from " + S.fams.length + " roots and got " + S.right + " of " + S.asked + " answers right.</p>" +
+    '<div class="scroll"><table><thead><tr><th>Word</th><th>Root</th><th>Meaning</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+  $("dock").innerHTML = '<button class="btn ghost grow" id="review">Review answers</button><button class="btn grow" id="another">Start another ' + wordCount() + "</button>";
+}
+function renderFamilies(){
+  const q = $("find").value.trim().toLowerCase();
+  let html = "";
+  ROOTS.forEach(r => {
+    const rootHit = !q || r.name.indexOf(q) >= 0 || r.gloss.toLowerCase().indexOf(q) >= 0;
+    const ws = rootHit ? r.words : r.words.filter(w => w.w.indexOf(q) >= 0);
+    if (!ws.length) return;
+    html += '<div class="family"><h2><span class="latin">' + esc(r.name) + "</span> · " + esc(r.gloss) + "</h2>" +
+      '<p class="parts">' + esc(r.parts) + ". In English words it shows up as " + esc(r.stems) + ".</p>" +
+      '<div class="scroll"><table><thead><tr><th>Word</th><th>Built from</th><th>Literally</th><th>Meaning</th></tr></thead><tbody>' +
+      ws.map(w => "<tr><td>" + esc(w.w) + "</td><td>" + esc(w.build) + "</td><td>" + esc(w.lit) + "</td><td>" + esc(w.def) + "</td></tr>").join("") +
+      "</tbody></table></div></div>";
+  });
+  $("families").innerHTML = html || '<p class="note">No root or word matches that search.</p>';
+  $("bank").innerHTML = "<b>" + WORDS.length + "</b> words in <b>" + ROOTS.length + "</b> root families";
+}
+// Leaving the quiz, or the screen going dark, holds everything: no countdown runs unseen.
+function hold(){ stopTimer(); if (S && S.phase === "answered") S.paused = true; }
+function show(which){
+  const quiz = which === "test";
+  if (!quiz) hold();
+  $("view-test").hidden = !quiz; $("view-about").hidden = quiz;
+  $("nav").textContent = quiz ? "About" : "Back to quiz";
+  if (quiz) render(); else { renderAbout(); renderFamilies(); }
+  toTop();
+}
+// The About page describes the session at its current size.
+function renderAbout(){
+  const n = SIZE.roots * SIZE.words, plural = (k, word) => k + " " + word + (k === 1 ? "" : "s");
+  $("set-roots").value = SIZE.roots; $("set-words").value = SIZE.words;
+  $("set-note").textContent = "That makes " + plural(n, "word") + " and " + plural(questionCount(), "question") + " a session. Changing it starts a new session.";
+  $("how-size").textContent = "A session is " + plural(n, "word") + ": " + SIZE.words + " from each of " + plural(SIZE.roots, "root family").replace("familys", "families") + ", drawn at random.";
+  $("how-parts").textContent = "It has three parts, always in this order. First, find the Latin root inside each word (" + plural(n, "question") + "). Then say what each root means (" + SIZE.roots + "). Then pick each word's meaning (" + n + ").";
+}
+function init(){
+  // Earlier versions kept progress in the browser. This one keeps none, so clear what they left behind.
+  try { localStorage.removeItem("latin-roots-trainer-v1"); } catch (e) {}
+  loadSize();
+  ["roots", "words"].forEach(k => {
+    const sel = $("set-" + k);
+    for (let v = LIMITS[k][0]; v <= LIMITS[k][1]; v++) sel.add(new Option(v, v));
+    sel.addEventListener("change", () => { SIZE[k] = +sel.value; saveSize(); newSession(); hold(); renderAbout(); });
+  });
+  $("card").addEventListener("click", e => {
+    const o = e.target.closest("button.opt");
+    if (o) grade(+o.dataset.i);
+    else if (e.target.closest("#back")) back();
+  });
+  $("dock").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    if (b.id === "next") nextCard();
+    else if (b.id === "pause") pause();
+    else if (b.id === "reveal") reveal();
+    else if (b.id === "vprev") back();
+    else if (b.id === "vnext") forward();
+    else if (b.id === "live") toLive();
+    else if (b.id === "review") { S.view = 0; render(); toTop(); }
+    else if (b.id === "another") newSession();
+  });
+  document.addEventListener("keydown", e => {
+    if ($("view-test").hidden || !S || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowLeft") back();
+    else if (e.key === "ArrowRight") { if (S.view !== null) forward(); else if (S.phase === "answered") nextCard(); }
+    else if (e.key === "Escape") { if (S.view !== null) toLive(); }
+    else if (e.key === "p" || e.key === "P") pause();
+    else if (S.view === null && S.phase === "ask" && !S.q.hidden) { const i = "1234".indexOf(e.key); if (e.key.length === 1 && i >= 0 && i < S.q.opts.length) grade(i); }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hold();
+    else if (!$("view-test").hidden) render();
+  });
+  $("find").addEventListener("input", renderFamilies);
+  $("nav").addEventListener("click", () => show($("view-test").hidden ? "test" : "about"));
+  newSession();
+}
+if (typeof document !== "undefined") init();
+</script>
+<script>
+// Keep a copy of the app on this device so it opens without a connection.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function () {
+    var n = document.getElementById("offline-note");
+    if (n) { n.textContent = "This copy is saved on this device and opens without a connection."; n.hidden = false; }
+  }).catch(function () {});
+}
+</script>
+</body>
+</html>
