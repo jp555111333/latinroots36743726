@@ -1,7 +1,7 @@
 {
  "name": "Latin Roots Trainer",
  "short_name": "Latin Roots",
- "description": "Ten Latin-root words a session, tested from memory.",
+ "description": "Short multiple-choice sessions on the Latin roots of English words.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

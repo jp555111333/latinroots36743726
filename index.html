@@ -58,11 +58,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .meter i{display:block;height:100%;background:var(--purple);width:0;transition:width .3s}
 @media (prefers-reduced-motion: reduce){.meter i{transition:none}}
 .card{position:relative;background:var(--slab);border:1px solid var(--line);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px}
-.step{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-right:5.5rem}
+.step{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-right:7.4rem}
 .prompt{font-size:1.15rem;margin:0}
 .word{font-family:var(--display);font-size:1.9rem;font-weight:500;letter-spacing:.03em;overflow-wrap:anywhere;line-height:1.2}
 .word.root{font-family:var(--body);font-style:italic;font-weight:600;letter-spacing:0;color:var(--purple)}
 .latin{color:var(--purple);font-style:italic}
+.script{font-style:normal}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{font:inherit;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:4px;background:var(--stone);color:var(--ink);display:flex;gap:12px}
 button.opt{cursor:pointer}
@@ -78,7 +79,9 @@ button.opt:hover{border-color:var(--purple)}
 .btn{font:inherit;font-weight:600;padding:10px 18px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--stone);cursor:pointer;font-variant-numeric:tabular-nums}
 .btn.ghost{background:var(--slab);color:var(--ink);border-color:var(--line)}
 .btn:disabled{opacity:.35;cursor:default}
-.btn.corner{position:absolute;top:16px;right:16px;padding:4px 12px;font-size:.88rem}
+.corner{position:absolute;top:16px;right:16px;display:flex;gap:6px}
+.corner .btn{padding:4px 11px;font-size:.88rem}
+.hint{margin:0;color:var(--muted);font-size:.95rem;border-left:3px solid var(--purple);padding-left:10px}
 .verdict{font-weight:600;padding:8px 12px;border-radius:4px}
 .verdict.good{background:var(--good-soft);color:var(--good)}
 .verdict.bad{background:var(--bad-soft);color:var(--bad)}
@@ -115,7 +118,7 @@ td:first-child{font-weight:600}
   .tab{padding:6px 10px;font-size:.9rem}
   .view{gap:12px}
   .card{padding:18px;gap:12px}
-  .btn.corner{top:10px;right:10px}
+  .corner{top:10px;right:10px}
   .prompt{font-size:1.05rem}
   .word{font-size:1.6rem}
   .etym{padding:12px 14px}
@@ -128,7 +131,7 @@ td:first-child{font-weight:600}
   header{padding-bottom:6px}
   .view{gap:8px}
   .card{padding:14px;gap:8px}
-  .btn.corner{top:7px;right:8px}
+  .corner{top:7px;right:8px}
   .word{font-size:1.4rem}
   .opts{gap:6px}
   .opt{padding:8px 12px}
@@ -150,7 +153,7 @@ td:first-child{font-weight:600}
   <section class="view" id="view-test">
     <div class="bar">
       <div class="makeup" id="makeup"></div>
-      <div class="stats" aria-live="polite"><b id="st-m">0</b> of <b id="st-n">15</b> done</div>
+      <div class="stats" aria-live="polite"><b id="st-m">0</b> of <b id="st-n">10</b> done</div>
     </div>
     <div class="meter" aria-hidden="true"><i id="meter"></i></div>
     <div class="card" id="card"></div>
@@ -160,8 +163,7 @@ td:first-child{font-weight:600}
   <section class="view" id="view-about" hidden>
     <div class="family">
       <h2>Session size</h2>
-      <div class="setrow"><label for="set-roots">Root families in a session</label><select id="set-roots"></select></div>
-      <div class="setrow"><label for="set-words">Words from each family</label><select id="set-words"></select></div>
+      <div class="setrow"><label for="set-questions">Questions in a session</label><select id="set-questions"></select></div>
       <p class="parts" id="set-note"></p>
     </div>
     <div class="family">
@@ -169,7 +171,8 @@ td:first-child{font-weight:600}
       <ul class="plain">
         <li id="how-size"></li>
         <li id="how-parts"></li>
-        <li>Every question hides its options for 5 seconds so you can think of the answer first. A button shows them at once.</li>
+        <li>Every question hides its options for 5 seconds so you can think of the answer first. To see them sooner, tap any empty part of the screen, or the button at the bottom.</li>
+        <li>Every question has a Hint button in the corner of its card. It shows other words built on the same root, and you can use it before or after the options appear.</li>
         <li>After you answer, the answer stays for 5 seconds and the next question arrives by itself. Pause holds it there, and Next skips the wait.</li>
         <li>Back shows the questions you have already answered, at any time, and one button returns you to where you were.</li>
         <li>A missed question returns a couple of cards later, within the same part.</li>
@@ -563,52 +566,74 @@ const ROOTS = [
  ]}
 ];
 
+// Roots whose meanings are close: neither is offered as a wrong answer for the other.
+const NEAR = [["specere","videre"], ["loqui","dicere"], ["rogare","quaerere"], ["trahere","stringere"], ["gradi","cedere"], ["fluere","fundere"], ["sentire","tangere"], ["struere","facere"], ["capere","tenere"], ["agere","ducere"]];
 const WORDS = [], BY = {};
 ROOTS.forEach(r => { r.words = r.w.map(a => { const o = {w:a[0], src:a[1], build:a[2], lit:a[3], def:a[4], note:a[5] || "", root:r}; WORDS.push(o); BY[o.w] = o; return o; }); });
 
-const SIZE = {roots:3, words:2};                 // the default session: 6 words, two from each of 3 root families
-const LIMITS = {roots:[2, 6], words:[1, 3]};     // what the About page lets the reader choose
+const SIZE = {questions:10};                     // the default session: 10 questions
+const LIMITS = {questions:[4, 30]};              // what the About page lets the reader choose
 const SIZE_KEY = "latin-roots-session-size";     // the one thing kept in the browser, and only once the reader changes it
 function loadSize(){
-  try {
-    const d = JSON.parse(localStorage.getItem(SIZE_KEY) || "null");
-    if (d) ["roots", "words"].forEach(k => { const v = +d[k]; if (Number.isInteger(v) && v >= LIMITS[k][0] && v <= LIMITS[k][1]) SIZE[k] = v; });
-  } catch (e) {}
+  let v = NaN;
+  try { v = +(JSON.parse(localStorage.getItem(SIZE_KEY) || "null") || {}).questions; } catch (e) {}
+  if (Number.isInteger(v) && v >= LIMITS.questions[0] && v <= LIMITS.questions[1]) SIZE.questions = v;
+  else try { localStorage.removeItem(SIZE_KEY); } catch (e) {}   // nothing usable: earlier versions kept a number of words, not of questions
 }
 function saveSize(){ try { localStorage.setItem(SIZE_KEY, JSON.stringify(SIZE)); } catch (e) {} }
-const questionCount = () => SIZE.roots * SIZE.words * 2 + SIZE.roots;
+const plural = (k, word) => k + " " + word + (k === 1 ? "" : "s");
 const THINK_SECONDS = 5;     // how long a question's options stay hidden
+const GUARD_MS = 400;        // for this long after the options appear a tap on one is ignored: it was aimed at the empty card, a moment too late
 const ADVANCE_SECONDS = 5;   // how long an answer stays up before the next question arrives by itself
 // Three parts, always in this order: A, the root inside each word; C, what each root means; B, what each word means.
 const PART = {A:"Part 1 of 3 · Find the root", C:"Part 2 of 3 · Root meaning", B:"Part 3 of 3 · Word meaning"};
 const PROMPT = {A:"Which Latin root is inside this word?", C:"What does this Latin root mean?", B:"What does this word mean?"};
-const drawn = new Set();   // words used since this page was opened, so "another 10" brings new ones; held in memory only
+const drawn = new Set();   // words drawn since this page was opened, so "Start another" brings new ones; held in memory only
 let S = null, timer = null;
 
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const terms = gloss => gloss.split(/[,;]\s*/);
 
-// Root families at random, and words from each, as many as the session size asks for.
-function draw(){
-  const fresh = r => r.words.filter(w => !drawn.has(w.w));
-  let roots = shuffle(ROOTS).filter(r => fresh(r).length >= SIZE.words);
-  if (roots.length < SIZE.roots) { drawn.clear(); roots = shuffle(ROOTS); }
-  return roots.slice(0, SIZE.roots).map(r => {
-    const words = shuffle(fresh(r)).slice(0, SIZE.words);
-    words.forEach(w => drawn.add(w.w));
-    return {root:r, words:words};
-  });
+// Take n at random from a pool, leaving out what has been used while enough fresh ones remain. `key` names an entry.
+function pick(pool, n, used, key){
+  let fresh = pool.filter(x => !used.has(key(x)));
+  if (fresh.length < n) { pool.forEach(x => used.delete(key(x))); fresh = pool; }
+  const got = shuffle(fresh).slice(0, n);
+  got.forEach(x => used.add(key(x)));
+  return got;
 }
-// The session's questions in order. Within parts 1 and 3 the words of one family are spread out, a full round of the other families apart.
-function buildQueue(fams){
-  const spread = () => { const lists = shuffle(fams).map(f => shuffle(f.words)), out = []; for (let k = 0; k < lists[0].length; k++) lists.forEach(ws => out.push(ws[k])); return out; };
-  return spread().map(w => ({kind:"A", root:w.root, word:w, miss:0}))
-    .concat(shuffle(fams).map(f => ({kind:"C", root:f.root, word:null, miss:0})))
-    .concat(spread().map(w => ({kind:"B", root:w.root, word:w, miss:0})));
+// A random order in which two questions on the same root never come back to back, unless one root has more than half of them.
+function spread(items){
+  const left = shuffle(items), out = [];
+  while (left.length) {
+    const last = out.length ? out[out.length - 1].root : null, count = r => left.filter(x => x.root === r).length;
+    const top = left.reduce((a, x) => count(x.root) > count(a.root) ? x : a, left[0]);
+    // a root holding more than half of what is left has to go now, or two of its questions would end up side by side
+    const pick = (count(top.root) * 2 > left.length && top.root !== last) ? top : left.find(x => x.root !== last) || left[0];
+    out.push(left.splice(left.indexOf(pick), 1)[0]);
+  }
+  return out;
+}
+// How a session's questions are shared out over the three parts: evenly, never more than one apart. An odd question goes
+// to part 2 (what a root means) first, then to part 1 (find the root); part 3 (what a word means) comes last.
+// So 10 questions are 3, 4 and 3.
+function split(q){
+  const base = Math.floor(q / 3), extra = q % 3;
+  return {A:base + (extra > 1 ? 1 : 0), C:base + (extra > 0 ? 1 : 0), B:base};
+}
+// A session: as many words as there are questions, drawn at random from the whole bank, one word to a question.
+// A part 1 word is asked about its root, a part 2 word lends its root to be asked about, a part 3 word is asked for its meaning.
+// Nothing else is arranged: the same root may turn up in more than one part, or twice in one.
+function draw(){
+  const n = split(SIZE.questions), all = pick(WORDS, SIZE.questions, drawn, w => w.w);
+  const a = all.slice(0, n.A), c = all.slice(n.A, n.A + n.C), b = all.slice(n.A + n.C);
+  const item = (kind, root, word) => ({kind:kind, root:root, word:word, miss:0});
+  return {all:all, words:a.concat(b), partOne:a, asked:c.map(w => w.root), roots:all.map(w => w.root).filter((r, k, list) => list.indexOf(r) === k),
+    queue:spread(a.map(w => item("A", w.root, w))).concat(spread(c.map(w => item("C", w.root, null))), spread(b.map(w => item("B", w.root, w))))};
 }
 // Wrong options: two from this session where possible, so they cannot be ruled out as strangers, and the rest from the whole bank.
-function makeQuestion(item, fams){
-  const sRoots = fams.map(f => f.root), sWords = fams.flatMap(f => f.words);
+function makeQuestion(item, ses){
+  const sRoots = ses.roots, sWords = ses.words;
   const mix = (inside, outside) => { const a = shuffle(inside).slice(0, 2); return a.concat(shuffle(outside).slice(0, 3 - a.length)); };
   if (item.kind === "A") {
     // Options are root names only: what a root means is asked in part 2.
@@ -618,8 +643,9 @@ function makeQuestion(item, fams){
     return {kind:"A", root:item.root, word:w, opts:shuffle([item.root].concat(others)).map(r => r.name), answer:item.root.name, hidden:true};
   }
   if (item.kind === "C") {
-    // Wrong options must not share a sense with the right one or with each other (ferre and gerere both mean "to carry").
-    const overlap = (a, b) => terms(a.gloss).some(t => terms(b.gloss).indexOf(t) >= 0), others = [];
+    // Wrong options must not share a sense with the right one or with each other. That rules out roots whose meanings share
+    // a word (ferre and gerere both mean "to carry") and roots listed together in NEAR (specere "to look" and videre "to see").
+    const overlap = (a, b) => terms(a.gloss).some(t => terms(b.gloss).indexOf(t) >= 0) || NEAR.some(p => p.indexOf(a.id) >= 0 && p.indexOf(b.id) >= 0), others = [];
     const take = (pool, max) => shuffle(pool).forEach(r => { if (others.length < max && r !== item.root && !overlap(r, item.root) && !others.some(o => o === r || overlap(o, r))) others.push(r); });
     take(sRoots, 2); take(ROOTS.filter(r => sRoots.indexOf(r) < 0), 3); take(ROOTS, 3);
     return {kind:"C", root:item.root, word:null, opts:shuffle([item.root].concat(others)).map(r => r.gloss), answer:item.root.gloss, hidden:true};
@@ -628,12 +654,10 @@ function makeQuestion(item, fams){
   const others = mix(sWords.filter(x => x.root !== w.root), WORDS.filter(x => x.root !== w.root && sWords.indexOf(x) < 0));
   return {kind:"B", root:item.root, word:w, opts:shuffle([w].concat(others)).map(x => x.def), answer:w.def, hidden:true};
 }
-// Other words built on the same root, shown with an answer.
-function examples(item, fams){
-  const sWords = fams.flatMap(f => f.words), outside = item.root.words.filter(w => sWords.indexOf(w) < 0);
-  if (item.kind === "A") return outside.slice(0, 3);   // not the family's other session word: its own root question may still be coming
-  if (item.kind === "C") return fams.find(f => f.root === item.root).words.concat(outside.slice(0, 2));
-  return item.root.words.filter(w => w !== item.word && sWords.indexOf(w) >= 0).concat(outside).slice(0, 3);
+// Other words built on the same root, for the hint and the answer card: the first few in the bank, without the word itself.
+// In part 1 the other words of part 1 are left out too, since naming one here would give its root away.
+function examples(item, ses){
+  return item.root.words.filter(w => w !== item.word && !(item.kind === "A" && ses.partOne.indexOf(w) >= 0)).slice(0, item.kind === "C" ? 4 : 3);
 }
 
 /* ---------- page ----------
@@ -641,6 +665,10 @@ function examples(item, fams){
    S.view is null, or the number of an earlier question being looked at again; nothing is timed while it is set. */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// How a root is written on screen. A bank may give a root in its own script as well (r.script); the name in English letters then follows in brackets.
+const rootText = r => r.script ? r.script + " (" + r.name + ")" : r.name;
+const rootHtml = r => r.script ? '<span class="script" lang="' + (r.lang || "") + '">' + esc(r.script) + "</span> (" + esc(r.name) + ")" : esc(r.name);
+const ROOT_OF = {}; ROOTS.forEach(r => { ROOT_OF[r.name] = r; });
 
 function stopTimer(){ if (timer) { clearInterval(timer); timer = null; } }
 // Count down in the element #count, once a second, then call done.
@@ -656,11 +684,11 @@ function countdown(seconds, done){
 function focusOn(id){ try { $(id).focus({preventScroll:true}); } catch (e) {} }
 function toTop(){ try { window.scrollTo(0, 0); } catch (e) {} }
 
-const wordCount = () => S.fams.reduce((n, f) => n + f.words.length, 0);
+const makeup = () => plural(S.ses.words.length, "word") + " and " + plural(S.ses.asked.length, "root");   // what the session asks about
 function newSession(){
-  const fams = draw(), queue = buildQueue(fams);
-  S = {fams:fams, items:queue.slice(), queue:queue, item:null, q:null, right:0, asked:0, history:[], phase:"ask", paused:false, view:null};
-  $("makeup").textContent = wordCount() + " words from " + fams.length + " roots";
+  const d = draw(), queue = d.queue;
+  S = {ses:d, items:queue.slice(), queue:queue, item:null, q:null, right:0, asked:0, history:[], phase:"ask", paused:false, view:null};
+  $("makeup").textContent = makeup();
   nextCard();
 }
 // Move on to the next question, or to the results when none is left.
@@ -668,7 +696,7 @@ function nextCard(){
   S.paused = false; S.view = null;
   S.item = S.queue[0] || null;
   if (!S.item) { S.q = null; S.phase = "done"; }
-  else { S.q = makeQuestion(S.item, S.fams); S.phase = "ask"; }
+  else { S.q = makeQuestion(S.item, S.ses); S.q.also = examples(S.item, S.ses).map(w => w.w); S.phase = "ask"; }
   render(); toTop();
 }
 function render(){
@@ -682,34 +710,52 @@ function render(){
   else if (S.phase === "answered") renderAnswer();
   else renderQuestion();
 }
-const displayHtml = e => e.kind === "C" ? '<div class="word root">' + esc(e.root.name) + "</div>" : '<div class="word">' + esc(e.word.w) + "</div>";
-const optionHtml = (kind, o) => kind === "A" ? '<span class="latin">' + esc(o) + "</span>" : "<span>" + esc(o) + "</span>";
-// What is shown with an answer. Each card holds back whatever a later part will ask:
-// after "find the root" it gives the root's name and other words built on it, but neither the root's meaning nor the word's.
+const displayHtml = e => e.kind === "C" ? '<div class="word root">' + rootHtml(e.root) + "</div>" : '<div class="word">' + esc(e.word.w) + "</div>";
+const optionHtml = (kind, o) => kind === "A" ? '<span class="latin">' + rootHtml(ROOT_OF[o]) + "</span>" : "<span>" + esc(o) + "</span>";
+// What is shown with an answer. After "find the root" the card lays out how the word is made: its parts, what they literally
+// say, the root with its meaning, and other words built on that root. After "word meaning" it gives the meaning as well.
 function cardHtml(e){
   const also = e.also.length ? esc(e.also.join(", ")) : "";
-  if (e.kind === "C") return '<div class="etym"><div class="word root">' + esc(e.root.name) + "</div><div><b>" + esc(e.root.gloss) + "</b></div>" + (also ? "<div>Found in: " + also + "</div>" : "") + "</div>";
+  if (e.kind === "C") return '<div class="etym"><div class="word root">' + rootHtml(e.root) + "</div><div><b>" + esc(e.root.gloss) + "</b></div>" + (also ? "<div>Found in: " + also + "</div>" : "") + "</div>";
   return '<div class="etym"><div class="word">' + esc(e.word.w) + "</div>" +
-    (e.kind === "B" ? "<div><b>" + esc(e.word.def) + "</b></div><div>Latin parts: " + esc(e.word.build) + "</div><div>Literally: " + esc(e.word.lit) + "</div>" : "") +   // the parts appear only here: they carry the root's meaning
-    '<div>Root: <span class="latin">' + esc(e.root.name) + "</span>" + (e.kind === "B" ? ", " + esc(e.root.gloss) : "") + "</div>" +
+    (e.kind === "B" ? "<div><b>" + esc(e.word.def) + "</b></div>" : "") +
+    "<div>Latin parts: " + esc(e.word.build) + "</div><div>Literally: " + esc(e.word.lit) + "</div>" +
+    '<div>Root: <span class="latin">' + rootHtml(e.root) + "</span>, " + esc(e.root.gloss) + "</div>" +
     (also ? "<div>Also in: " + also + "</div>" : "") + "</div>";
 }
-const backButton = () => S.history.length ? '<button class="btn ghost corner" id="back">‹ Back</button>' : "";   // sits in the card's top corner
+// The card's top corner: Hint while a question is open, Back once there is an earlier question to look at.
+function corner(hint){
+  const b = (hint ? '<button class="btn ghost" id="hint">Hint</button>' : "") + (S.history.length ? '<button class="btn ghost" id="back">‹ Back</button>' : "");
+  return b ? '<div class="corner">' + b + "</div>" : "";
+}
+const hintHtml = q => '<p class="hint" id="hinted">Related words: ' + esc(q.also.join(", ")) + "</p>";
 
 // Every question keeps its options hidden while the reader thinks; they appear after 5 seconds or on request.
 function renderQuestion(){
   const q = S.q;
-  let h = backButton() + '<div class="step">' + PART[q.kind] + '</div><p class="prompt">' + PROMPT[q.kind] + "</p>" + displayHtml(q);
-  if (q.hidden) h += '<p class="think" id="think">Think of the answer first. The options appear in <b id="count">' + THINK_SECONDS + "</b> s.</p>";
+  let h = corner(!q.hinted && q.also.length) + '<div class="step">' + PART[q.kind] + '</div><p class="prompt">' + PROMPT[q.kind] + "</p>" + displayHtml(q) + (q.hinted ? hintHtml(q) : "");
+  if (q.hidden) h += '<p class="think" id="think">Think of the answer first. The options appear in <b id="count">' + THINK_SECONDS + "</b> s, or when you tap the screen.</p>";
   h += '<div class="opts" id="opts"' + (q.hidden ? " hidden" : "") + ">";
   q.opts.forEach((o, i) => { h += '<button class="opt" data-i="' + i + '"><span class="k">' + (i + 1) + "</span>" + optionHtml(q.kind, o) + "</button>"; });
   $("card").innerHTML = h + "</div>";
   $("dock").innerHTML = q.hidden ? '<button class="btn ghost grow" id="reveal">Show the options now</button>' : "";
   if (q.hidden) { countdown(THINK_SECONDS, reveal); focusOn("reveal"); }
 }
+// The hint: other words built on the same root, the ones the answer card will list. It is put into the card as it stands,
+// so a thinking countdown that is running carries on untouched.
+function hint(){
+  const q = S.q;
+  if (S.view !== null || S.phase !== "ask" || !q || q.hinted || !q.also.length) return;
+  q.hinted = true;
+  const b = $("hint"), w = $("card").querySelector(".word");
+  if (b) { const c = b.parentNode; b.remove(); if (!c.children.length) c.remove(); }
+  if (w) w.insertAdjacentHTML("afterend", hintHtml(q));
+  if (q.hidden) focusOn("reveal");
+}
 function reveal(){
   if (S.view !== null || S.phase !== "ask" || !S.q || !S.q.hidden) return;
   S.q.hidden = false;
+  S.q.shownAt = Date.now();
   render();
 }
 function grade(chosen){
@@ -723,16 +769,16 @@ function grade(chosen){
     item.miss++;
     S.queue.splice(Math.min(2, S.queue.filter(x => x.kind === item.kind).length), 0, item);
   }
-  S.history.push({kind:q.kind, root:q.root, word:q.word, opts:q.opts, answer:q.answer, chosen:chosen, ok:ok, also:examples(item, S.fams).map(w => w.w)});
+  S.history.push({kind:q.kind, root:q.root, word:q.word, opts:q.opts, answer:q.answer, chosen:chosen, ok:ok, also:q.also});
   S.phase = "answered"; S.paused = false;
   render(); toTop();
 }
 // The answer replaces the question. Unless paused, the next question arrives by itself.
 function renderAnswer(){
   const e = S.history[S.history.length - 1], last = S.queue.length === 0;
-  $("card").innerHTML = backButton() + '<div class="step">' + PART[e.kind] + "</div>" +
+  $("card").innerHTML = corner(false) + '<div class="step">' + PART[e.kind] + "</div>" +
     '<div class="verdict ' + (e.ok ? "good" : "bad") + '" role="status">' + (e.ok ? "Correct." : "Not yet. This question returns in a couple of cards.") + "</div>" +
-    (e.ok ? "" : '<p class="yours">You chose: ' + esc(e.opts[e.chosen]) + "</p>") + cardHtml(e);
+    (e.ok ? "" : '<p class="yours">You chose: ' + (e.kind === "A" ? rootHtml(ROOT_OF[e.opts[e.chosen]]) : esc(e.opts[e.chosen])) + "</p>") + cardHtml(e);
   const label = S.paused ? (last ? "See the results" : "Next question") : (last ? "Results in " : "Next in ") + '<b id="count">' + ADVANCE_SECONDS + "</b>";
   $("dock").innerHTML = (S.paused ? "" : '<button class="btn ghost" id="pause">Pause</button>') + '<button class="btn grow" id="next">' + label + "</button>";
   if (!S.paused) countdown(ADVANCE_SECONDS, nextCard);
@@ -772,25 +818,23 @@ function renderReview(){
   focusOn("live");
 }
 function renderDone(){
-  const pill = n => n ? ' <span class="pill">missed ' + n + "</span>" : "";
-  const missed = (kind, key) => S.items.filter(x => x.kind === kind && (kind === "C" ? x.root : x.word) === key).reduce((s, x) => s + x.miss, 0);
-  const rows = S.fams.slice().sort((a, b) => ROOTS.indexOf(a.root) - ROOTS.indexOf(b.root)).map(f => f.words.map((w, i) =>
-    "<tr><td>" + esc(w.w) + pill(missed("A", w) + missed("B", w)) + "</td>" +
-    '<td><span class="latin">' + esc(f.root.name) + "</span>, " + esc(f.root.gloss) + (i === 0 ? pill(missed("C", f.root)) : "") + "</td>" +
-    "<td>" + esc(w.def) + "</td></tr>").join("")).join("");
+  const pill = n => n ? ' <span class="pill">missed ' + n + "</span>" : "", root = r => '<span class="latin">' + rootHtml(r) + "</span>";
+  const rows = S.items.map(x => "<tr><td>" +
+    (x.kind === "A" ? "Root of <b>" + esc(x.word.w) + "</b>" : x.kind === "C" ? "Meaning of " + root(x.root) : "Meaning of <b>" + esc(x.word.w) + "</b>") + pill(x.miss) + "</td><td>" +
+    (x.kind === "A" ? root(x.root) + ", " + esc(x.root.gloss) : x.kind === "C" ? esc(x.root.gloss) : esc(x.word.def)) + "</td></tr>").join("");
   $("card").innerHTML = '<div class="step">Session complete</div><div class="word">Optime!</div>' +
-    '<p class="prompt">You worked through ' + wordCount() + " words from " + S.fams.length + " roots and got " + S.right + " of " + S.asked + " answers right.</p>" +
-    '<div class="scroll"><table><thead><tr><th>Word</th><th>Root</th><th>Meaning</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
-  $("dock").innerHTML = '<button class="btn ghost grow" id="review">Review answers</button><button class="btn grow" id="another">Start another ' + wordCount() + "</button>";
+    '<p class="prompt">You worked through ' + makeup() + " and got " + S.right + " of " + S.asked + " answers right.</p>" +
+    '<div class="scroll"><table><thead><tr><th>Asked</th><th>Answer</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+  $("dock").innerHTML = '<button class="btn ghost grow" id="review">Review answers</button><button class="btn grow" id="another">Start another</button>';
 }
 function renderFamilies(){
   const q = $("find").value.trim().toLowerCase();
   let html = "";
   ROOTS.forEach(r => {
-    const rootHit = !q || r.name.indexOf(q) >= 0 || r.gloss.toLowerCase().indexOf(q) >= 0;
+    const rootHit = !q || r.name.indexOf(q) >= 0 || r.gloss.toLowerCase().indexOf(q) >= 0 || (r.script || "").toLowerCase().indexOf(q) >= 0;
     const ws = rootHit ? r.words : r.words.filter(w => w.w.indexOf(q) >= 0);
     if (!ws.length) return;
-    html += '<div class="family"><h2><span class="latin">' + esc(r.name) + "</span> · " + esc(r.gloss) + "</h2>" +
+    html += '<div class="family"><h2><span class="latin">' + rootHtml(r) + "</span> · " + esc(r.gloss) + "</h2>" +
       '<p class="parts">' + esc(r.parts) + ". In English words it shows up as " + esc(r.stems) + ".</p>" +
       '<div class="scroll"><table><thead><tr><th>Word</th><th>Built from</th><th>Literally</th><th>Meaning</th></tr></thead><tbody>' +
       ws.map(w => "<tr><td>" + esc(w.w) + "</td><td>" + esc(w.build) + "</td><td>" + esc(w.lit) + "</td><td>" + esc(w.def) + "</td></tr>").join("") +
@@ -811,25 +855,26 @@ function show(which){
 }
 // The About page describes the session at its current size.
 function renderAbout(){
-  const n = SIZE.roots * SIZE.words, plural = (k, word) => k + " " + word + (k === 1 ? "" : "s");
-  $("set-roots").value = SIZE.roots; $("set-words").value = SIZE.words;
-  $("set-note").textContent = "That makes " + plural(n, "word") + " and " + plural(questionCount(), "question") + " a session. Changing it starts a new session.";
-  $("how-size").textContent = "A session is " + plural(n, "word") + ": " + SIZE.words + " from each of " + plural(SIZE.roots, "root family").replace("familys", "families") + ", drawn at random.";
-  $("how-parts").textContent = "It has three parts, always in this order. First, find the Latin root inside each word (" + plural(n, "question") + "). Then say what each root means (" + SIZE.roots + "). Then pick each word's meaning (" + n + ").";
+  const q = SIZE.questions, n = split(q);
+  $("set-questions").value = q;
+  $("set-note").textContent = "That is " + n.A + " to find a root, " + n.C + " on what a root means and " + n.B + " on what a word means. Changing it starts a new session.";
+  $("how-size").textContent = "A session is " + q + " questions in three parts, always in this order: find the Latin root inside a word (" + n.A + "), then say what a root means (" + n.C + "), then pick a word's meaning (" + n.B + "). " +
+    "The parts are never more than one question apart in size; an odd question goes to the root meanings first, then to finding roots.";
+  $("how-parts").textContent = "For each session the app draws " + q + " words at random from the whole bank, one for each question. A part 1 word is asked about its root, a part 2 word lends its root, " +
+    "and a part 3 word is asked for its meaning. Nothing else is arranged, so the same root can come up more than once.";
 }
 function init(){
   // Earlier versions kept progress in the browser. This one keeps none, so clear what they left behind.
   try { localStorage.removeItem("latin-roots-trainer-v1"); } catch (e) {}
   loadSize();
-  ["roots", "words"].forEach(k => {
-    const sel = $("set-" + k);
-    for (let v = LIMITS[k][0]; v <= LIMITS[k][1]; v++) sel.add(new Option(v, v));
-    sel.addEventListener("change", () => { SIZE[k] = +sel.value; saveSize(); newSession(); hold(); renderAbout(); });
-  });
+  const sel = $("set-questions");
+  for (let v = LIMITS.questions[0]; v <= LIMITS.questions[1]; v++) sel.add(new Option(v, v));
+  sel.addEventListener("change", () => { SIZE.questions = +sel.value; saveSize(); newSession(); hold(); renderAbout(); });
   $("card").addEventListener("click", e => {
     const o = e.target.closest("button.opt");
-    if (o) grade(+o.dataset.i);
+    if (o) { if (Date.now() - (S.q && S.q.shownAt || 0) >= GUARD_MS) grade(+o.dataset.i); }
     else if (e.target.closest("#back")) back();
+    else if (e.target.closest("#hint")) hint();
   });
   $("dock").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -843,12 +888,19 @@ function init(){
     else if (b.id === "review") { S.view = 0; render(); toTop(); }
     else if (b.id === "another") newSession();
   });
+  // While a question's options are hidden, a tap anywhere on the quiz that is not a button shows them.
+  document.addEventListener("click", e => {
+    if ($("view-test").hidden || !S || S.view !== null || S.phase !== "ask" || !S.q || !S.q.hidden) return;
+    if (e.target.closest("button, a, input, select, label")) return;
+    reveal();
+  });
   document.addEventListener("keydown", e => {
     if ($("view-test").hidden || !S || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "ArrowLeft") back();
     else if (e.key === "ArrowRight") { if (S.view !== null) forward(); else if (S.phase === "answered") nextCard(); }
     else if (e.key === "Escape") { if (S.view !== null) toLive(); }
     else if (e.key === "p" || e.key === "P") pause();
+    else if (e.key === "h" || e.key === "H") hint();
     else if (S.view === null && S.phase === "ask" && !S.q.hidden) { const i = "1234".indexOf(e.key); if (e.key.length === 1 && i >= 0 && i < S.q.opts.length) grade(i); }
   });
   document.addEventListener("visibilitychange", () => {
